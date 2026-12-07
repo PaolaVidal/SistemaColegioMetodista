@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle, BarChart2, ChevronRight, Filter, LoaderCircle,
 } from 'lucide-react';
@@ -7,6 +7,7 @@ import Cargando from '../../../components/ui/Cargando';
 import { mensajeError } from '../../../services/api';
 import { obtenerCicloActivo, obtenerSeccionesConGrado } from '../../../services/catalogos';
 import { obtenerTodos } from '../../../services/recursos';
+import mostrarEnMovil from '../../../utils/desplazar';
 import descargarCsv from '../../../utils/exportar';
 import REPORTES from './definiciones';
 import VistaReporte from './VistaReporte';
@@ -92,6 +93,7 @@ export default function Reportes() {
   const [estado, setEstado] = useState('inicio'); // inicio | configurando | generando | vista
   const [resultado, setResultado] = useState(null);
   const [generado, setGenerado] = useState('');
+  const panel = useRef(null);
 
   useEffect(() => {
     let vigente = true;
@@ -109,6 +111,7 @@ export default function Reportes() {
     setResultado(null);
     setError('');
     setEstado('configurando');
+    mostrarEnMovil(panel);
   }
 
   const faltantes = definicion?.filtros.filter((f) => f.requerido && !filtros[f.id]) || [];
@@ -120,6 +123,7 @@ export default function Reportes() {
       setResultado(await definicion.generar(filtros));
       setGenerado(ahora());
       setEstado('vista');
+      mostrarEnMovil(panel);
     } catch (e) {
       setError(mensajeError(e, 'No se pudo generar el reporte.'));
       setEstado('configurando');
@@ -159,7 +163,7 @@ export default function Reportes() {
         </div>
       </div>
 
-      <div className="flex min-h-[60vh] flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:min-h-0">
+      <div ref={panel} className="flex min-h-[60vh] flex-1 scroll-mt-4 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:min-h-0">
         {estado === 'inicio' && (
           <div className="flex flex-1 flex-col items-center justify-center px-12 text-center">
             <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-base"><BarChart2 size={28} className="text-gray-600" /></div>

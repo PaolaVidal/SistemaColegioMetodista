@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
@@ -30,12 +30,41 @@ describe('App', () => {
     expect(screen.getByLabelText('Contraseña')).toBeInTheDocument();
   });
 
-  it('sends non administrator roles to their portal', async () => {
-    obtenerUsuarioActual.mockResolvedValue({ id: 1, nombre_usuario: 'docente1', rol: 'docente' });
+  it('sends roles without a panel yet to the pending portal', async () => {
+    obtenerUsuarioActual.mockResolvedValue({ id: 1, nombre_usuario: 'invitado1', rol: '' });
     window.history.pushState({}, '', '/admin');
 
     render(<App />);
 
     expect(await screen.findByText(/El portal para su rol estará disponible/i)).toBeInTheDocument();
+  });
+
+  it('sends guardians to the guardian panel', async () => {
+    obtenerUsuarioActual.mockResolvedValue({ id: 1, nombre_usuario: 'encargado1', rol: 'responsable' });
+    window.history.pushState({}, '', '/estudiante');
+
+    render(<App />);
+
+    await waitFor(() => expect(window.location.pathname).toBe('/encargado'));
+  });
+
+  it('sends students to the student panel', async () => {
+    obtenerUsuarioActual.mockResolvedValue({ id: 1, nombre_usuario: 'estudiante1', rol: 'estudiante' });
+    window.history.pushState({}, '', '/docente');
+
+    render(<App />);
+
+    expect(await screen.findByRole('link', { name: 'Estado de cuenta' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/estudiante');
+  });
+
+  it('sends teachers to the teacher panel', async () => {
+    obtenerUsuarioActual.mockResolvedValue({ id: 1, nombre_usuario: 'docente1', rol: 'docente' });
+    window.history.pushState({}, '', '/admin');
+
+    render(<App />);
+
+    expect(await screen.findByRole('link', { name: 'Calificaciones' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/docente');
   });
 });

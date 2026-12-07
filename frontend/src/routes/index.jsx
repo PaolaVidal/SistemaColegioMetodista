@@ -3,13 +3,16 @@ import {
   BrowserRouter, Navigate, Route, Routes,
 } from 'react-router-dom';
 import AdminLayout from '../layouts/AdminLayout';
+import EncargadoLayout from '../layouts/EncargadoLayout';
 import EnConstruccion from '../pages/admin/EnConstruccion';
 import Login from '../pages/auth/Login';
 import PortalPendiente from '../pages/portal/PortalPendiente';
-import { navegacionSecretaria } from '../config/navegacion';
+import { navegacionDocente, navegacionEstudiante, navegacionSecretaria } from '../config/navegacion';
 import { rutaInicio } from '../config/roles';
 import useAuthStore from '../store/authStore';
-import { PAGINAS_ADMIN, PAGINAS_SECRETARIA } from './paginas';
+import {
+  PAGINAS_ADMIN, PAGINAS_DOCENTE, PAGINAS_ENCARGADO, PAGINAS_ESTUDIANTE, PAGINAS_SECRETARIA,
+} from './paginas';
 import RutaProtegida from './RutaProtegida';
 
 function Inicio() {
@@ -50,6 +53,39 @@ export default function AppRoutes() {
                 : <Route key={ruta} path={ruta.replace('/secretaria/', '')} element={<Pagina />} />
             ))}
             <Route path="*" element={<Navigate to="/secretaria" replace />} />
+          </Route>
+        </Route>
+
+        <Route element={<RutaProtegida roles={['docente']} />}>
+          <Route path="/docente" element={<AdminLayout menu={navegacionDocente} />}>
+            {PAGINAS_DOCENTE.map(({ ruta, componente: Pagina }) => (
+              ruta === '/docente'
+                ? <Route key={ruta} index element={<Pagina />} />
+                : <Route key={ruta} path={ruta.replace('/docente/', '')} element={<Pagina />} />
+            ))}
+            <Route path="*" element={<Navigate to="/docente" replace />} />
+          </Route>
+        </Route>
+
+        <Route element={<RutaProtegida roles={['estudiante']} />}>
+          <Route path="/estudiante" element={<AdminLayout menu={navegacionEstudiante} />}>
+            {PAGINAS_ESTUDIANTE.map(({ ruta, componente: Pagina }) => (
+              ruta === '/estudiante'
+                ? <Route key={ruta} index element={<Pagina />} />
+                : <Route key={ruta} path={ruta.replace('/estudiante/', '')} element={<Pagina />} />
+            ))}
+            <Route path="*" element={<Navigate to="/estudiante" replace />} />
+          </Route>
+        </Route>
+
+        <Route element={<RutaProtegida roles={['responsable']} />}>
+          <Route path="/encargado" element={<EncargadoLayout />}>
+            {PAGINAS_ENCARGADO.map(({ ruta, componente: Pagina }) => (
+              ruta === '/encargado'
+                ? <Route key={ruta} index element={<Pagina />} />
+                : <Route key={ruta} path={ruta.replace('/encargado/', '')} element={<Pagina />} />
+            ))}
+            <Route path="*" element={<Navigate to="/encargado" replace />} />
           </Route>
         </Route>
 

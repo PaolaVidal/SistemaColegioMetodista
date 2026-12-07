@@ -1,4 +1,6 @@
-import { actualizar, obtenerTodos } from './recursos';
+import {
+  actualizar, crear, eliminar, obtenerTodos,
+} from './recursos';
 
 function hoy() {
   return new Date().toISOString().slice(0, 10);
@@ -11,7 +13,9 @@ export function estadoCiclo(ciclo) {
 }
 
 export async function cargarAcademico() {
-  const [ciclos, grados, secciones, asignaturas, asignaciones, docentes, matriculas] = await Promise.all([
+  const [
+    ciclos, grados, secciones, asignaturas, asignaciones, docentes, matriculas, periodosGrado, encargadosGrado,
+  ] = await Promise.all([
     obtenerTodos('ciclos'),
     obtenerTodos('grados'),
     obtenerTodos('secciones'),
@@ -19,6 +23,8 @@ export async function cargarAcademico() {
     obtenerTodos('asignaciones-cursos'),
     obtenerTodos('docentes'),
     obtenerTodos('matriculas', { estado: true }),
+    obtenerTodos('periodos-grado'),
+    obtenerTodos('encargados-grado'),
   ]);
 
   const ordenadosCiclos = ciclos.sort((a, b) => String(b.fecha_inicio).localeCompare(String(a.fecha_inicio)));
@@ -52,7 +58,25 @@ export async function cargarAcademico() {
     asignaturas: asignaturas.sort((a, b) => a.nombre.localeCompare(b.nombre)),
     asignaciones: asignacionesDetalle,
     gradoPorId,
+    docentes: docentes.sort((a, b) => `${a.nombres} ${a.apellidos}`.localeCompare(`${b.nombres} ${b.apellidos}`)),
+    periodosGrado,
+    encargadosGrado,
   };
+}
+
+// Crea o actualiza la cantidad de períodos de un grado en un ciclo.
+export function guardarPeriodosGrado(existente, idCiclo, idGrado, cantidad) {
+  return existente
+    ? actualizar('periodos-grado', existente.id, { cantidad_periodos: cantidad })
+    : crear('periodos-grado', { id_ciclo: idCiclo, id_grado: idGrado, cantidad_periodos: cantidad });
+}
+
+// Asigna, cambia o quita (idDocente vacío) el docente encargado de un grado en un ciclo.
+export function guardarEncargadoGrado(existente, idCiclo, idGrado, idDocente) {
+  if (!idDocente) return existente ? eliminar('encargados-grado', existente.id) : Promise.resolve();
+  return existente
+    ? actualizar('encargados-grado', existente.id, { id_docente: Number(idDocente) })
+    : crear('encargados-grado', { id_ciclo: idCiclo, id_grado: idGrado, id_docente: Number(idDocente) });
 }
 
 // Deja un único ciclo activo: el elegido se activa y el resto se desactiva.

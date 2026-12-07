@@ -15,6 +15,7 @@ class ResourcePolicy
         'notificaciones' => 'R', 'docente' => 'R', 'documentos_docentes' => 'CRUD',
         'grados' => 'R', 'secciones' => 'R', 'ciclos' => 'R',
         'asignaciones_cursos' => 'R', 'matriculas' => 'R', 'ficha_estudiante' => 'R',
+        'periodos_grado' => 'R', 'planificaciones' => 'CRUD',
     ];
 
     private const SECRETARIA = [
@@ -30,6 +31,7 @@ class ResourcePolicy
         'evaluaciones' => 'R', 'demeritos' => 'R',
         // Los reportes de calificaciones y asistencia muestran el docente de cada asignatura.
         'docente' => 'R',
+        'periodos_grado' => 'R',
     ];
 
     private const FAMILIA = [
@@ -138,9 +140,10 @@ class ResourcePolicy
                 'ficha_estudiante' => $consulta->whereIn('ficha_estudiante.id_estudiante', $estudiantes()),
                 'calificaciones' => $consulta->whereIn('calificaciones.id_evaluacion', $evaluaciones())->whereIn('calificaciones.id_matricula', $matriculas()),
                 'evaluaciones' => $consulta->whereIn('evaluaciones.id_asignacion_curso', $asignaciones()),
-                'asistencias', 'tareas', 'horarios' => $consulta->whereIn($tabla.'.id_asignacion_curso', $asignaciones()),
+                'asistencias', 'tareas', 'horarios', 'planificaciones' => $consulta->whereIn($tabla.'.id_asignacion_curso', $asignaciones()),
                 'notificaciones' => $consulta->where('notificaciones.id_usuario_destino', $usuario->id),
-                'demeritos', 'anuncios' => $consulta,
+                // La configuración de períodos no es sensible: el docente la necesita para sus evaluaciones.
+                'demeritos', 'anuncios', 'periodos_grado' => $consulta,
                 default => $consulta->whereRaw('1 = 0'),
             };
         }
@@ -164,7 +167,10 @@ class ResourcePolicy
             'calificaciones', 'asistencias' => $consulta->whereIn($tabla.'.id_matricula', $matriculas()),
             'ficha_estudiante', 'documentos_estudiantes', 'demeritos', 'cuentas_por_cobrar' => $consulta->whereIn($tabla.'.id_estudiante', $estudiantes()),
             'pagos' => $consulta->whereIn('pagos.id_cuenta_cobrar', $cuentas()),
-            'tareas', 'horarios', 'evaluaciones' => $consulta->whereIn($tabla.'.id_asignacion_curso', $asignaciones()),
+            // Estudiantes y familias no ven borradores ni tareas programadas para publicarse después.
+            'tareas' => $consulta->whereIn('tareas.id_asignacion_curso', $asignaciones())
+                ->where('tareas.estado', '<>', 'borrador')->where('tareas.fecha_publicacion', '<=', now()),
+            'horarios', 'evaluaciones' => $consulta->whereIn($tabla.'.id_asignacion_curso', $asignaciones()),
             'responsables' => $rol === 'responsable'
                 ? $consulta->where('responsables.id_usuario', $usuario->id)
                 : $consulta->whereIn('responsables.id', DB::table('estudiante_responsable')->select('id_responsable')->whereIn('id_estudiante', $estudiantes())),
@@ -180,7 +186,7 @@ class ResourcePolicy
             return;
         }
         $relacion = match ($tabla) {
-            'evaluaciones', 'asistencias', 'tareas' => 'id_asignacion_curso',
+            'evaluaciones', 'asistencias', 'tareas', 'planificaciones' => 'id_asignacion_curso',
             'calificaciones' => 'id_evaluacion',
             'documentos_docentes' => 'id_docente',
             default => null,

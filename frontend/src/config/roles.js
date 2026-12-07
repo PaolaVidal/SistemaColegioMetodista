@@ -2,9 +2,9 @@
 export const ROLES = {
   administrador: { nombre: 'Administrador', inicio: '/admin' },
   secretaria: { nombre: 'Secretaría', inicio: '/secretaria' },
-  docente: { nombre: 'Docente', inicio: '/portal' },
-  estudiante: { nombre: 'Estudiante', inicio: '/portal' },
-  responsable: { nombre: 'Encargado', inicio: '/portal' },
+  docente: { nombre: 'Docente', inicio: '/docente' },
+  estudiante: { nombre: 'Estudiante', inicio: '/estudiante' },
+  responsable: { nombre: 'Encargado', inicio: '/encargado' },
 };
 
 export function rutaInicio(usuario) {

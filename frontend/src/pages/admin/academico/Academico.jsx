@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  BookOpen, Calendar, GraduationCap, Layers,
+  BookOpen, Calendar, GraduationCap, Layers, SlidersHorizontal,
 } from 'lucide-react';
 import Alerta from '../../../components/ui/Alerta';
 import Cargando from '../../../components/ui/Cargando';
@@ -8,6 +8,7 @@ import { cargarAcademico } from '../../../services/academico';
 import { mensajeError } from '../../../services/api';
 import TabAsignaturas from './TabAsignaturas';
 import TabCiclos from './TabCiclos';
+import TabConfiguracionGrados from './TabConfiguracionGrados';
 import TabGrados from './TabGrados';
 import TabSecciones from './TabSecciones';
 
@@ -16,6 +17,7 @@ const PESTANAS = [
   { id: 'grados', etiqueta: 'Grados', icono: GraduationCap },
   { id: 'secciones', etiqueta: 'Secciones', icono: Layers },
   { id: 'asignaturas', etiqueta: 'Asignaturas', icono: BookOpen },
+  { id: 'configuracion', etiqueta: 'Períodos y encargados', icono: SlidersHorizontal },
 ];
 
 export default function Academico() {
@@ -90,6 +92,7 @@ export default function Academico() {
         />
       )}
       {pestana === 'asignaturas' && <TabAsignaturas datos={datos} onCambio={alCambiar} onError={alError} />}
+      {pestana === 'configuracion' && <TabConfiguracionGrados datos={datos} onCambio={alCambiar} onError={alError} />}
     </div>
   );
 }

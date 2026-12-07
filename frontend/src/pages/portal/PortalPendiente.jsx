@@ -27,7 +27,7 @@ export default function PortalPendiente() {
         <p className="mt-1 text-xs text-brand-soft">{nombreRol(usuario?.rol)}</p>
         <p className="mt-4 text-sm text-gray-400">
           El portal para su rol estará disponible próximamente.
-          Por ahora están habilitados los portales de administración y secretaría.
+          Los portales disponibles son administración, secretaría, docentes, estudiantes y encargados.
         </p>
         <button
           type="button"

@@ -3,9 +3,15 @@
 use App\Http\Controllers\Api\Academico\AsignacionCursoController;
 use App\Http\Controllers\Api\Academico\AsistenciaRegistroController;
 use App\Http\Controllers\Api\Academico\CalificacionRegistroController;
+use App\Http\Controllers\Api\Academico\EncargadoGradoController;
+use App\Http\Controllers\Api\Academico\EntregaPlanificacionController;
 use App\Http\Controllers\Api\Academico\EvaluacionController;
+use App\Http\Controllers\Api\Academico\GradoEncargadoController;
 use App\Http\Controllers\Api\Academico\HorarioController;
 use App\Http\Controllers\Api\Academico\MatriculaController;
+use App\Http\Controllers\Api\Academico\PeriodoGradoController;
+use App\Http\Controllers\Api\Academico\PlanificacionController;
+use App\Http\Controllers\Api\Academico\PortalEstudianteController;
 use App\Http\Controllers\Api\Academico\SeccionController;
 use App\Http\Controllers\Api\Academico\TareaController;
 use App\Http\Controllers\Api\AsistenciaController;
@@ -33,3 +39,29 @@ Route::put('asignaciones/{asignacion}/asistencias/{fecha}', [AsistenciaControlle
 Route::get('estudiantes/{estudiante}/asistencias', [AsistenciaController::class, 'historialEstudiante'])->middleware('permiso:asistencias');
 
 Route::post('inscripciones', [InscripcionController::class, 'store'])->middleware('permiso:matriculas');
+
+Route::apiResource('periodos-grado', PeriodoGradoController::class)
+    ->parameters(['periodos-grado' => 'registro'])->middleware('permiso:periodos_grado');
+Route::apiResource('encargados-grado', EncargadoGradoController::class)
+    ->parameters(['encargados-grado' => 'registro'])->middleware('permiso:encargados_grado');
+// Planificaciones con documento adjunto (multipart): la actualización usa POST porque PHP
+// no interpreta archivos en PUT. Cada acción vuelve a autorizarse en el controlador.
+Route::get('planificaciones', [PlanificacionController::class, 'index'])->middleware('permiso:planificaciones');
+Route::post('planificaciones', [PlanificacionController::class, 'store'])->middleware('permiso:planificaciones');
+Route::post('planificaciones/{registro}', [PlanificacionController::class, 'update'])->middleware('permiso:planificaciones');
+Route::delete('planificaciones/{registro}', [PlanificacionController::class, 'destroy'])->middleware('permiso:planificaciones');
+Route::get('planificaciones/{registro}/archivo', [PlanificacionController::class, 'descargar'])->middleware('permiso:planificaciones');
+
+// Fechas de las dos entregas de planificaciones por ciclo (lectura para el personal; edición del administrador).
+Route::get('entregas-planificacion', [EntregaPlanificacionController::class, 'index']);
+Route::put('entregas-planificacion/{ciclo}', [EntregaPlanificacionController::class, 'update'])->whereNumber('ciclo');
+Route::delete('entregas-planificacion/{ciclo}', [EntregaPlanificacionController::class, 'destroy'])->whereNumber('ciclo');
+
+// Portal del estudiante: solo lectura de sus propios datos; la autorización se hace dentro del controlador.
+Route::get('estudiante/portal', [PortalEstudianteController::class, 'index']);
+// Portal del encargado: sus hijos vinculados y el mismo portal de solo lectura para cada uno.
+Route::get('encargado/hijos', [PortalEstudianteController::class, 'hijos']);
+Route::get('encargado/hijos/{estudiante}/portal', [PortalEstudianteController::class, 'hijo'])->whereNumber('estudiante');
+
+// Solo lectura para el docente encargado; la autorización se hace dentro del controlador.
+Route::get('docente/grados-a-cargo', [GradoEncargadoController::class, 'index']);

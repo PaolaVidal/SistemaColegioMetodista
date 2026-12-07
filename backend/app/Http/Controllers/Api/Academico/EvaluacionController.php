@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Academico;
 
 use App\Http\Controllers\Api\Support\CrudController;
 use App\Services\RendimientoNotificacionService;
+use App\Support\PeriodosAcademicos;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -26,6 +27,13 @@ class EvaluacionController extends CrudController
         $ponderacion = $datos['ponderacion'] ?? $actual?->ponderacion;
         if (! $asignacion || ! $periodo || ! $ponderacion) {
             return;
+        }
+
+        $periodos = PeriodosAcademicos::deAsignacion((int) $asignacion);
+        if ((int) $periodo > $periodos) {
+            throw ValidationException::withMessages([
+                'periodo' => "El grado de esta clase tiene {$periodos} período(s) en el ciclo; elija un período entre 1 y {$periodos}.",
+            ]);
         }
 
         DB::table('asignaciones_cursos')->where('id', $asignacion)->lockForUpdate()->first();

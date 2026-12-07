@@ -42,6 +42,29 @@ class DatabaseSeeder extends Seeder
                 $grades[] = DB::table('grados')->insertGetId(['nombre' => $name]);
             }
 
+            // ---------------------------------------------------------------
+            // Períodos de evaluación por grado y ciclo (configurables por el
+            // administrador): Parvularia trabaja por semestres, de 1ro a 4to
+            // Básico por trimestres y 5to Básico por cuatro períodos.
+            // ---------------------------------------------------------------
+            $periodCount = [];
+            foreach ($cycles as $cycleId) {
+                foreach ($grades as $gradeIndex => $gradeId) {
+                    $periodCount[$cycleId][$gradeId] = match ($gradeIndex) {
+                        0 => 2,
+                        count($grades) - 1 => 4,
+                        default => 3,
+                    };
+                    DB::table('periodos_grado')->insert([
+                        'id_ciclo' => $cycleId,
+                        'id_grado' => $gradeId,
+                        'cantidad_periodos' => $periodCount[$cycleId][$gradeId],
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+
             $subjects = [];
             foreach ([
                 ['Lenguaje y Lit.', 'LEN'],
@@ -73,6 +96,24 @@ class DatabaseSeeder extends Seeder
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
+            }
+
+            // ---------------------------------------------------------------
+            // Docentes encargados (guías) de grado, asignados por el
+            // administrador: uno por grado en cada ciclo. En 2026 docente1 es
+            // encargado de Parvularia 6, docente2 de 1ro Básico, etc.; en 2025
+            // lo fueron docente7 a docente12.
+            // ---------------------------------------------------------------
+            foreach ($cycles as $year => $cycleId) {
+                foreach ($grades as $gradeIndex => $gradeId) {
+                    DB::table('encargados_grado')->insert([
+                        'id_ciclo' => $cycleId,
+                        'id_grado' => $gradeId,
+                        'id_docente' => $teachers[$gradeIndex + ($year === 2026 ? 0 : count($grades))],
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
             }
 
             $students = [];
@@ -113,6 +154,22 @@ class DatabaseSeeder extends Seeder
                     'es_contacto_principal' => true,
                     'created_at' => now(),
                 ]);
+            }
+
+            // ---------------------------------------------------------------
+            // Hermanos: algunos encargados tienen varios hijos y en su portal
+            // pueden cambiar entre ellos. encargado1 tiene a estudiante1, 2 y 3;
+            // encargado11, 21, 31 y 41 tienen además al estudiante siguiente.
+            // ---------------------------------------------------------------
+            foreach ([0 => [1, 2], 10 => [11], 20 => [21], 30 => [31], 40 => [41]] as $guardianIndex => $siblingIndexes) {
+                foreach ($siblingIndexes as $siblingIndex) {
+                    DB::table('estudiante_responsable')->insert([
+                        'id_estudiante' => $students[$siblingIndex],
+                        'id_responsable' => $guardians[$guardianIndex],
+                        'es_contacto_principal' => false,
+                        'created_at' => now(),
+                    ]);
+                }
             }
 
             foreach ($students as $index => $studentId) {
@@ -181,6 +238,7 @@ class DatabaseSeeder extends Seeder
                                 'updated_at' => now(),
                             ]),
                             'cycle_id' => $cycleId,
+                            'grade_id' => $gradeId,
                         ];
                     }
                 }
@@ -228,6 +286,7 @@ class DatabaseSeeder extends Seeder
                         'section_id' => $section['id'],
                         'teacher_id' => $teacherId,
                         'subject_index' => $subjectIndex,
+                        'grade_id' => $section['grade_id'],
                     ];
                 }
             }
@@ -303,7 +362,8 @@ class DatabaseSeeder extends Seeder
                     ]);
                 }
 
-                foreach (range(1, 3) as $period) {
+                // Una evaluación por cada período configurado para el grado en el ciclo.
+                foreach (range(1, $periodCount[$assignment['cycle_id']][$assignment['grade_id']]) as $period) {
                     $evaluationId = DB::table('evaluaciones')->insertGetId([
                         'id_asignacion_curso' => $assignment['id'],
                         'nombre' => "Evaluación {$period}",

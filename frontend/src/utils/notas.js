@@ -42,8 +42,23 @@ export function promedioPonderado(registros) {
   return Math.round((registros.reduce((s, r) => s + r.nota * r.ponderacion, 0) / pesos) * 100) / 100;
 }
 
-export const PERIODOS = { 1: 'I Trimestre', 2: 'II Trimestre', 3: 'III Trimestre' };
+// Cada grado puede tener de 1 a 6 períodos por ciclo (tabla periodos_grado; sin configurar = 3).
+export const PERIODOS_POR_DEFECTO = 3;
+export const MAXIMO_PERIODOS = 6;
+const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 
-export function nombrePeriodo(periodo) {
-  return PERIODOS[periodo] || `Período ${periodo}`;
+// Nombres genéricos para filtros que mezclan grados (3 o menos = trimestres, como antes).
+export const PERIODOS = {
+  1: 'I Trimestre', 2: 'II Trimestre', 3: 'III Trimestre', 4: 'Período IV', 5: 'Período V', 6: 'Período VI',
+};
+
+export function tipoPeriodo(total) {
+  return { 2: 'Semestre', 3: 'Trimestre' }[total] || 'Período';
+}
+
+// Con `total` (períodos del grado) el nombre se ajusta: semestres, trimestres o períodos.
+export function nombrePeriodo(periodo, total) {
+  if (!total) return PERIODOS[periodo] || `Período ${periodo}`;
+  const romano = ROMANOS[periodo - 1] || periodo;
+  return [2, 3].includes(Number(total)) ? `${romano} ${tipoPeriodo(Number(total))}` : `Período ${romano}`;
 }
