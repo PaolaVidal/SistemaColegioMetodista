@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle, BookOpen, Eye, GraduationCap, HeartPulse, Layers, Mail, Users,
+  AlertTriangle, BookOpen, Eye, GraduationCap, HeartPulse, Layers, Mail, ShieldAlert, Users,
 } from 'lucide-react';
+import HistorialDemeritos from '../../components/demeritos/HistorialDemeritos';
 import Alerta from '../../components/ui/Alerta';
+import BotonIcono from '../../components/ui/BotonIcono';
 import Buscador from '../../components/ui/Buscador';
 import Cargando from '../../components/ui/Cargando';
 import Drawer from '../../components/ui/Drawer';
@@ -10,6 +12,8 @@ import Paginacion, { paginar } from '../../components/ui/Paginacion';
 import Pill from '../../components/ui/Pill';
 import SelectFiltro from '../../components/ui/SelectFiltro';
 import StatCard from '../../components/ui/StatCard';
+import ThOrden from '../../components/ui/ThOrden';
+import useOrden from '../../hooks/useOrden';
 import { mensajeError } from '../../services/api';
 import {
   cargarContextoDocente, cargarRendimientoDocente, obtenerFichaEstudiante, promedioEnClase,
@@ -46,6 +50,22 @@ function siNo(activo, detalle) {
   return detalle ? `Sí — ${detalle}` : 'Sí';
 }
 
+// Valor por el que se ordena cada columna: listado y detalle del estudiante.
+const VALORES = {
+  Estudiante: (f) => nombreCompleto(f.estudiante),
+  Correo: (f) => f.estudiante.correo,
+  'Grado / Sección': (f) => [f.grado, f.seccion],
+  Ciclo: (f) => f.idCiclo,
+  Asignaturas: (f) => f.clases.length,
+  Asistencia: (f) => f.asistencia,
+  Promedio: (f) => f.promedio,
+};
+const VALORES_DETALLE = {
+  Asignatura: (d) => d.clase.asignatura.nombre,
+  Promedio: (d) => d.promedio,
+  Asistencia: (d) => d.asistencia,
+};
+
 function DetalleEstudiante({ fila, onClose }) {
   const [ficha, setFicha] = useState(undefined);
   const [error, setError] = useState('');
@@ -58,6 +78,7 @@ function DetalleEstudiante({ fila, onClose }) {
     return () => { vigente = false; };
   }, [fila.estudiante.id]);
 
+  const tabla = useOrden();
   const alertasSalud = ficha && [
     ficha.padece_enfermedad && `Enfermedad: ${ficha.tipo_enfermedad || 'sí'}`,
     ficha.toma_medicamento && `Medicamento: ${ficha.nombre_medicamento || 'sí'}`,
@@ -94,12 +115,12 @@ function DetalleEstudiante({ fila, onClose }) {
               <thead>
                 <tr className="border-b border-line bg-card">
                   {['Asignatura', 'Promedio', 'Asistencia'].map((h) => (
-                    <th key={h} className="px-3 py-2 text-left font-display font-semibold text-gray-400">{h}</th>
+                    <ThOrden key={h} columna={h} tabla={tabla} className="px-3 py-2 text-left font-display font-semibold text-gray-400" />
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {fila.detalle.map((d) => (
+                {tabla.ordenar(fila.detalle, VALORES_DETALLE).map((d) => (
                   <tr key={d.clase.id} className="border-b border-line last:border-b-0">
                     <td className="px-3 py-2 text-gray-200">{d.clase.asignatura.nombre}</td>
                     <td className="px-3 py-2 font-semibold" style={{ color: colorNota(d.promedio) }}>{formatoNota(d.promedio)}</td>
@@ -109,6 +130,13 @@ function DetalleEstudiante({ fila, onClose }) {
               </tbody>
             </table>
           </div>
+        </div>
+
+        <div>
+          <p className="mb-2 flex items-center gap-1.5 font-display text-xs font-semibold text-white">
+            <ShieldAlert size={12} className="text-brand-soft" />Deméritos
+          </p>
+          <div className="rounded-xl border border-line bg-card p-4"><HistorialDemeritos idEstudiante={fila.estudiante.id} /></div>
         </div>
 
         <div>
@@ -151,6 +179,7 @@ export default function EstudiantesDocente() {
   const [seccion, setSeccion] = useState('');
   const [soloRiesgo, setSoloRiesgo] = useState(false);
   const [pagina, setPagina] = useState(1);
+  const tabla = useOrden(() => setPagina(1));
   const [seleccionado, setSeleccionado] = useState(null);
 
   const idCiclo = ciclo ?? String(datos?.cicloActivo?.id || '');
@@ -197,7 +226,8 @@ export default function EstudiantesDocente() {
       || f.estudiante.codigo_nie.includes(termino))
     .filter((f) => !seccion || String(f.idSeccion) === seccion)
     .filter((f) => !soloRiesgo || enRiesgo(f));
-  const { pagina: paginaActual, totalPaginas, filas: visibles } = paginar(filtradas, pagina, FILAS);
+  const ordenadas = tabla.ordenar(filtradas, VALORES);
+  const { pagina: paginaActual, totalPaginas, filas: visibles } = paginar(ordenadas, pagina, FILAS);
   const secciones = delCiclo(datos.secciones, idCiclo);
   const asistenciaGeneral = promedio(filas.map((f) => f.asistencia).filter((v) => v !== null));
   const cicloPorId = Object.fromEntries(datos.ciclos.map((c) => [c.id, c]));
@@ -244,7 +274,7 @@ export default function EstudiantesDocente() {
             <thead>
               <tr className="border-b border-line bg-base">
                 {['Estudiante', 'Correo', 'Grado / Sección', 'Ciclo', 'Asignaturas', 'Asistencia', 'Promedio', ''].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400">{h}</th>
+                  <ThOrden key={h} columna={h} tabla={tabla} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />
                 ))}
               </tr>
             </thead>
@@ -288,15 +318,12 @@ export default function EstudiantesDocente() {
                       {nivel ? <Pill color={nivel.color}>{`${formatoNota(f.promedio)} · ${nivel.etiqueta}`}</Pill> : <span className="text-gray-600">Sin notas</span>}
                     </td>
                     <td className="px-4 py-3">
-                      <button
-                        type="button"
+                      <BotonIcono
+                        icono={Eye}
+                        etiqueta={`Ver detalle de ${nombreCompleto(f.estudiante)}`}
+                        color="#e58fa8"
                         onClick={() => setSeleccionado(f)}
-                        title="Ver detalle del estudiante"
-                        aria-label={`Ver detalle de ${nombreCompleto(f.estudiante)}`}
-                        className="rounded-lg p-1.5 text-gray-500 opacity-70 transition-all group-hover:opacity-100 hover:bg-brand/10 hover:text-brand-soft"
-                      >
-                        <Eye size={13} />
-                      </button>
+                      />
                     </td>
                   </tr>
                 );

@@ -35,11 +35,28 @@ export function promedio(valores) {
   return Math.round((valores.reduce((a, b) => a + b, 0) / valores.length) * 100) / 100;
 }
 
+// Bloques de cada período (ver BLOQUES más abajo): 3 = examen, 4 = recuperación.
+export const EXAMEN = 3;
+export const NOMBRE_EXAMEN = 'Examen del período';
+// Recuperación: solo para quienes reprobaron el período; equivale a otro 30 % que se promedia con el examen.
+export const RECUPERACION = 4;
+export const NOMBRE_RECUPERACION = 'Recuperación';
+
+// Recuperación: (nota del examen + nota de recuperación) / 2 reemplaza la nota del examen (el 30 %).
+export function notaConRecuperacion(examen, recuperacion) {
+  return Math.round(((examen + recuperacion) / 2) * 100) / 100;
+}
+
 // Promedio ponderado igual al que calcula el backend: Σ(nota × ponderación) / Σ ponderación.
+// Recibe las notas de un estudiante en una clase y un período. Si los registros traen `bloque` y hay nota
+// de recuperación, esta no suma peso propio: se promedia con el examen (vista calificaciones_efectivas).
 export function promedioPonderado(registros) {
-  const pesos = registros.reduce((s, r) => s + r.ponderacion, 0);
+  const recuperacion = registros.find((r) => r.bloque === RECUPERACION);
+  const efectivos = registros.filter((r) => r.bloque !== RECUPERACION).map((r) => (
+    recuperacion && r.bloque === EXAMEN ? { ...r, nota: notaConRecuperacion(r.nota, recuperacion.nota) } : r));
+  const pesos = efectivos.reduce((s, r) => s + r.ponderacion, 0);
   if (!pesos) return null;
-  return Math.round((registros.reduce((s, r) => s + r.nota * r.ponderacion, 0) / pesos) * 100) / 100;
+  return Math.round((efectivos.reduce((s, r) => s + r.nota * r.ponderacion, 0) / pesos) * 100) / 100;
 }
 
 // Cada grado puede tener de 1 a 6 períodos por ciclo (tabla periodos_grado; sin configurar = 3).
@@ -47,18 +64,16 @@ export const PERIODOS_POR_DEFECTO = 3;
 export const MAXIMO_PERIODOS = 6;
 const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 
-// Nombres genéricos para filtros que mezclan grados (3 o menos = trimestres, como antes).
-export const PERIODOS = {
-  1: 'I Trimestre', 2: 'II Trimestre', 3: 'III Trimestre', 4: 'Período IV', 5: 'Período V', 6: 'Período VI',
-};
+// La evaluación se organiza siempre en períodos (Período I, II, III…), sea cual sea su cantidad.
+export const PERIODOS = Object.fromEntries(ROMANOS.map((romano, i) => [i + 1, `Período ${romano}`]));
 
-export function tipoPeriodo(total) {
-  return { 2: 'Semestre', 3: 'Trimestre' }[total] || 'Período';
+export function nombrePeriodo(periodo) {
+  return PERIODOS[periodo] || `Período ${periodo}`;
 }
 
-// Con `total` (períodos del grado) el nombre se ajusta: semestres, trimestres o períodos.
-export function nombrePeriodo(periodo, total) {
-  if (!total) return PERIODOS[periodo] || `Período ${periodo}`;
-  const romano = ROMANOS[periodo - 1] || periodo;
-  return [2, 3].includes(Number(total)) ? `${romano} ${tipoPeriodo(Number(total))}` : `Período ${romano}`;
-}
+// Cada período: dos bloques de actividades libres (35 % cada uno) y un examen único y fijo de 30 %.
+export const BLOQUES = [
+  { id: 1, nombre: 'Primer 35 %', peso: 35 },
+  { id: 2, nombre: 'Segundo 35 %', peso: 35 },
+  { id: EXAMEN, nombre: 'Examen 30 %', peso: 30 },
+];

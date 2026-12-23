@@ -10,6 +10,8 @@ import Cargando from '../../components/ui/Cargando';
 import Pill from '../../components/ui/Pill';
 import SelectFiltro from '../../components/ui/SelectFiltro';
 import StatCard from '../../components/ui/StatCard';
+import ThOrden from '../../components/ui/ThOrden';
+import useOrden from '../../hooks/useOrden';
 import { promedioAsignatura } from '../../services/portalEstudiante';
 import {
   NIVELES_NOTA, NOTA_MINIMA, colorNota, formatoNota, nivelNota, nombrePeriodo, promedio,
@@ -36,6 +38,7 @@ export default function CalificacionesEstudiante() {
     datos, error, idCiclo, setCiclo, delCiclo,
   } = usePortalEstudiante();
   const [periodo, setPeriodo] = useState('');
+  const tabla = useOrden();
 
   if (!datos) return error ? <Alerta>{error}</Alerta> : <Cargando texto="Cargando calificaciones..." />;
   const { matricula, clases, notas } = delCiclo;
@@ -48,6 +51,12 @@ export default function CalificacionesEstudiante() {
     porPeriodo: periodos.map((p) => promedioAsignatura(notas, c.id, p)),
     promedio: promedioAsignatura(notas, c.id, periodo),
   }));
+  const filasOrdenadas = tabla.ordenar(filas, {
+    Asignatura: (f) => f.asignatura,
+    Docente: (f) => f.docente,
+    ...Object.fromEntries(periodos.map((p, i) => [nombrePeriodo(p), (f) => f.porPeriodo[i]])),
+    Promedio: (f) => f.promedio,
+  });
   const conNota = filas.filter((f) => f.promedio !== null);
   const datosGrafico = filas.map((f) => ({
     asignatura: f.asignatura, corto: f.codigo || f.asignatura, promedio: f.promedio ?? 0,
@@ -59,7 +68,7 @@ export default function CalificacionesEstudiante() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card p-4">
         <SelectFiltro id="periodo-calificaciones-estudiante" etiqueta="Todo el ciclo" icono={Filter} valor={periodo} onChange={setPeriodo}>
-          {periodos.map((p) => <option key={p} value={p}>{nombrePeriodo(p, totalPeriodos)}</option>)}
+          {periodos.map((p) => <option key={p} value={p}>{nombrePeriodo(p)}</option>)}
         </SelectFiltro>
         <SelectorCicloEstudiante
           id="ciclo-calificaciones-estudiante"
@@ -123,16 +132,24 @@ export default function CalificacionesEstudiante() {
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-line bg-base">
-                <th className="px-4 py-3 text-left font-display font-semibold text-gray-400">Asignatura</th>
-                <th className="px-4 py-3 text-left font-display font-semibold text-gray-400">Docente</th>
-                {periodos.map((p) => (
-                  <th key={p} className="px-3 py-3 text-center font-display font-semibold whitespace-nowrap text-gray-400">{nombrePeriodo(p, totalPeriodos)}</th>
+                {['Asignatura', 'Docente'].map((h) => (
+                  <ThOrden key={h} columna={h} tabla={tabla} className="px-4 py-3 text-left font-display font-semibold text-gray-400" />
                 ))}
-                <th className="px-4 py-3 text-center font-display font-semibold text-gray-400">{periodo ? 'Período elegido' : 'Promedio'}</th>
+                {periodos.map(nombrePeriodo).map((h) => (
+                  <ThOrden
+                    key={h}
+                    columna={h}
+                    tabla={tabla}
+                    className="px-3 py-3 text-center font-display font-semibold whitespace-nowrap text-gray-400"
+                  />
+                ))}
+                <ThOrden columna="Promedio" tabla={tabla} className="px-4 py-3 text-center font-display font-semibold text-gray-400">
+                  {periodo ? 'Período elegido' : 'Promedio'}
+                </ThOrden>
               </tr>
             </thead>
             <tbody>
-              {filas.map((f) => {
+              {filasOrdenadas.map((f) => {
                 const nivel = f.promedio === null ? null : nivelNota(f.promedio);
                 return (
                   <tr key={f.id} className="border-b border-line transition-colors last:border-b-0 hover:bg-line/40">

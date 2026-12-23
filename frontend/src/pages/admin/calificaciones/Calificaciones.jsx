@@ -7,16 +7,19 @@ import {
   TrendingDown, TrendingUp,
 } from 'lucide-react';
 import Alerta from '../../../components/ui/Alerta';
+import BotonIcono from '../../../components/ui/BotonIcono';
 import Buscador from '../../../components/ui/Buscador';
 import Cargando from '../../../components/ui/Cargando';
 import Paginacion, { paginar } from '../../../components/ui/Paginacion';
 import Pill from '../../../components/ui/Pill';
 import SelectFiltro from '../../../components/ui/SelectFiltro';
+import ThOrden from '../../../components/ui/ThOrden';
+import useOrden from '../../../hooks/useOrden';
 import { mensajeError } from '../../../services/api';
 import cargarCalificaciones from '../../../services/calificaciones';
 import { iniciales, nombreCiclo, nombreCompleto } from '../../../utils/formato';
 import {
-  NIVELES_NOTA, NOTA_MINIMA, PERIODOS, colorNota, formatoNota, nivelNota, promedio,
+  NIVELES_NOTA, NOTA_MINIMA, PERIODOS, colorNota, formatoNota, nivelNota, nombrePeriodo, promedio,
 } from '../../../utils/notas';
 import HistorialNotasDrawer from './HistorialNotasDrawer';
 
@@ -53,11 +56,25 @@ function promedioPor(registros, clave) {
   return Object.entries(grupos).map(([nombre, notas]) => ({ nombre, promedio: promedio(notas) }));
 }
 
+// Valor por el que se ordena cada columna de la tabla.
+const VALORES = {
+  Estudiante: (r) => r.estudiante && nombreCompleto(r.estudiante),
+  'Grado / Sección': (r) => [r.idGrado, r.seccion],
+  Asignatura: (r) => r.asignatura,
+  Evaluación: (r) => r.evaluacion,
+  Docente: (r) => r.docente,
+  Período: (r) => r.periodo,
+  Nota: (r) => r.nota,
+  'Prom. período': (r) => r.promedioPeriodo,
+  Nivel: (r) => r.nota,
+};
+
 export default function Calificaciones() {
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState('');
   const [filtros, setFiltros] = useState(null);
   const [pagina, setPagina] = useState(1);
+  const tabla = useOrden(() => setPagina(1));
   const [idEstudianteDrawer, setIdEstudianteDrawer] = useState(null);
 
   useEffect(() => {
@@ -115,7 +132,7 @@ export default function Calificaciones() {
   if (error && !datos) return <Alerta>{error}</Alerta>;
   if (!datos || !filtros) return <Cargando texto="Cargando calificaciones..." />;
 
-  const { pagina: paginaActual, totalPaginas, filas } = paginar(filtrados, pagina, FILAS);
+  const { pagina: paginaActual, totalPaginas, filas } = paginar(tabla.ordenar(filtrados, VALORES), pagina, FILAS);
   const general = promedio(filtrados.map((r) => r.nota));
   const grados = [...new Map(datos.secciones.map((s) => [s.id_grado, s.grado])).entries()].sort((a, b) => a[0] - b[0]);
   const nombresSeccion = [...new Set(datos.secciones.map((s) => s.nombre.trim()))].sort();
@@ -283,7 +300,7 @@ export default function Calificaciones() {
             <thead>
               <tr className="border-b border-line bg-base">
                 {['Estudiante', 'Grado / Sección', 'Asignatura', 'Evaluación', 'Docente', 'Período', 'Nota', 'Prom. período', 'Nivel', ''].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400">{h}</th>
+                  <ThOrden key={h} columna={h} tabla={tabla} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />
                 ))}
               </tr>
             </thead>
@@ -333,7 +350,7 @@ export default function Calificaciones() {
                     <td className="px-4 py-3 whitespace-nowrap text-gray-200">{r.asignatura}</td>
                     <td className="px-4 py-3 whitespace-nowrap text-gray-400">{`${r.evaluacion} (${r.ponderacion}%)`}</td>
                     <td className="px-4 py-3 whitespace-nowrap text-gray-400">{r.docente}</td>
-                    <td className="px-4 py-3"><span className="rounded bg-line px-2 py-0.5 text-[11px] text-gray-400">{`T${r.periodo}`}</span></td>
+                    <td className="px-4 py-3"><span className="rounded bg-line px-2 py-0.5 text-[11px] whitespace-nowrap text-gray-400">{nombrePeriodo(r.periodo)}</span></td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <span className="font-display text-base font-bold" style={{ color: nivel.color }}>{formatoNota(r.nota)}</span>
@@ -348,15 +365,13 @@ export default function Calificaciones() {
                     <td className="px-4 py-3"><Pill color={nivel.color}>{nivel.etiqueta}</Pill></td>
                     <td className="px-4 py-3">
                       {r.estudiante && (
-                        <button
-                          type="button"
+                        <BotonIcono
+                          icono={Eye}
+                          etiqueta={`Ver boleta de ${nombreCompleto(r.estudiante)}`}
+                          texto="Boleta"
+                          color="#e58fa8"
                           onClick={() => setIdEstudianteDrawer(r.estudiante.id)}
-                          title="Ver boleta del estudiante"
-                          aria-label={`Ver boleta de ${nombreCompleto(r.estudiante)}`}
-                          className="rounded-lg p-1.5 text-gray-500 opacity-70 transition-all group-hover:opacity-100 hover:bg-brand/10 hover:text-brand-soft"
-                        >
-                          <Eye size={13} />
-                        </button>
+                        />
                       )}
                     </td>
                   </tr>

@@ -5,7 +5,7 @@ import Field from '../../../../components/ui/Field';
 import Modal from '../../../../components/ui/Modal';
 import { TIPOS_COBRO, guardarArancel, mesesACobrar } from '../../../../services/aranceles';
 import { mensajeError } from '../../../../services/api';
-import { dinero, nombreCiclo } from '../../../../utils/formato';
+import { claveTexto, dinero, nombreCiclo } from '../../../../utils/formato';
 
 function formularioDesde(arancel, cicloActivo) {
   return {
@@ -20,7 +20,7 @@ function formularioDesde(arancel, cicloActivo) {
 
 // Crear o editar un arancel: concepto, monto, tipo de cobro, día de vencimiento y recargo por mora.
 export default function ArancelModal({
-  arancel, ciclos, cicloActivo, onClose, onGuardado,
+  arancel, aranceles, ciclos, cicloActivo, onClose, onGuardado,
 }) {
   const [form, setForm] = useState(() => formularioDesde(arancel, cicloActivo));
   const [error, setError] = useState('');
@@ -34,6 +34,13 @@ export default function ArancelModal({
   const ciclo = ciclos.find((c) => String(c.id) === form.id_ciclo);
   const cuotas = form.tipo_cobro === 'mensual' && ciclo ? mesesACobrar({ ...form, nombre_concepto: 'x' }, ciclo).length : 1;
   const monto = Number(form.monto_estandar) || 0;
+  // Un concepto no se repite en el mismo ciclo. Al editar se permite conservar el nombre y ciclo actuales.
+  const clave = `${form.id_ciclo}|${claveTexto(form.nombre_concepto)}`;
+  const claveActual = arancel && `${arancel.id_ciclo}|${claveTexto(arancel.nombre_concepto)}`;
+  const repetido = clave !== claveActual
+    && aranceles.find((a) => a.id !== arancel?.id && `${a.id_ciclo}|${claveTexto(a.nombre_concepto)}` === clave);
+  const avisoRepetido = repetido
+    ? `Ya existe el arancel «${repetido.nombre_concepto.trim()}» en ese ciclo. Edite el existente o use otro nombre.` : '';
 
   async function guardar() {
     const dia = Number(form.dia_vencimiento_mes);
@@ -41,6 +48,7 @@ export default function ArancelModal({
       setError('Seleccione el ciclo y escriba el nombre del concepto.');
       return;
     }
+    if (repetido) return;
     if (!(monto > 0)) {
       setError('El monto debe ser mayor que cero.');
       return;
@@ -80,11 +88,11 @@ export default function ArancelModal({
       pie={(
         <>
           <Boton variante="secundario" onClick={onClose} deshabilitado={guardando}>Cancelar</Boton>
-          <Boton onClick={guardar} deshabilitado={guardando}>{guardando ? 'Guardando...' : 'Guardar arancel'}</Boton>
+          <Boton onClick={guardar} deshabilitado={guardando || Boolean(repetido)}>{guardando ? 'Guardando...' : 'Guardar arancel'}</Boton>
         </>
       )}
     >
-      <Alerta>{error}</Alerta>
+      <Alerta>{avisoRepetido || error}</Alerta>
       <div className="grid grid-cols-2 gap-3">
         <Field id="ar-concepto" etiqueta="Nombre del concepto *" ancho={2}>
           <input

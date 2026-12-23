@@ -6,6 +6,8 @@ import Paginacion, { paginar } from '../../../components/ui/Paginacion';
 import Pill from '../../../components/ui/Pill';
 import SelectFiltro from '../../../components/ui/SelectFiltro';
 import StatCard from '../../../components/ui/StatCard';
+import ThOrden from '../../../components/ui/ThOrden';
+import useOrden from '../../../hooks/useOrden';
 import { fechaCorta } from '../../../utils/formato';
 
 const ESTADOS_ENVIO = {
@@ -18,6 +20,17 @@ const TIPOS = {
   general: 'Aviso general', mora: 'Aviso de mora', pago: 'Pago registrado', rendimiento: 'Bajo rendimiento',
 };
 
+// Valor por el que se ordena cada columna de la tabla.
+const VALORES = {
+  Asunto: (n) => n.asunto,
+  Tipo: (n) => TIPOS[n.tipo] || n.tipo,
+  Destinatario: (n) => n.destinatario?.correo,
+  Canal: (n) => n.canal,
+  Creada: (n) => n.created_at,
+  Enviada: (n) => n.fecha_envio,
+  Estado: (n) => n.estado_envio,
+};
+
 const FILAS = 12;
 
 // Bitácora de correos automáticos que el backend encola y n8n envía.
@@ -25,11 +38,12 @@ export default function NotificacionesTabla({ notificaciones }) {
   const [estado, setEstado] = useState('');
   const [tipo, setTipo] = useState('');
   const [pagina, setPagina] = useState(1);
+  const tabla = useOrden(() => setPagina(1));
 
   const filtradas = notificaciones
     .filter((n) => !estado || n.estado_envio === estado)
     .filter((n) => !tipo || n.tipo === tipo);
-  const { pagina: paginaActual, totalPaginas, filas } = paginar(filtradas, pagina, FILAS);
+  const { pagina: paginaActual, totalPaginas, filas } = paginar(tabla.ordenar(filtradas, VALORES), pagina, FILAS);
   const tipos = [...new Set(notificaciones.map((n) => n.tipo))].sort();
   const contar = (e) => notificaciones.filter((n) => n.estado_envio === e).length;
 
@@ -58,7 +72,7 @@ export default function NotificacionesTabla({ notificaciones }) {
             <thead>
               <tr className="border-b border-line bg-base">
                 {['Asunto', 'Tipo', 'Destinatario', 'Canal', 'Creada', 'Enviada', 'Estado'].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400">{h}</th>
+                  <ThOrden key={h} columna={h} tabla={tabla} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />
                 ))}
               </tr>
             </thead>

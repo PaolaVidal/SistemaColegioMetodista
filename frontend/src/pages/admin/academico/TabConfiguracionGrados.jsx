@@ -4,18 +4,19 @@ import {
 } from 'lucide-react';
 import SectionTitle from '../../../components/ui/SectionTitle';
 import SelectFiltro from '../../../components/ui/SelectFiltro';
+import ThOrden from '../../../components/ui/ThOrden';
+import useOrden from '../../../hooks/useOrden';
 import { guardarEncargadoGrado, guardarPeriodosGrado } from '../../../services/academico';
 import { mensajeError } from '../../../services/api';
 import { nombreCiclo } from '../../../utils/formato';
 import {
-  MAXIMO_PERIODOS, PERIODOS_POR_DEFECTO, nombrePeriodo, tipoPeriodo,
+  MAXIMO_PERIODOS, PERIODOS_POR_DEFECTO, nombrePeriodo,
 } from '../../../utils/notas';
 
 const CANTIDADES = Array.from({ length: MAXIMO_PERIODOS }, (_, i) => i + 1);
 
 function resumenPeriodos(cantidad) {
-  const tipo = tipoPeriodo(cantidad).toLowerCase();
-  return `${cantidad} ${cantidad === 1 ? 'período' : `${tipo === 'período' ? 'períodos' : `${tipo}s`}`}`;
+  return `${cantidad} ${cantidad === 1 ? 'período' : 'períodos'}`;
 }
 
 // Por ciclo y grado: cuántos períodos de evaluación tiene y qué docente es su encargado.
@@ -23,11 +24,23 @@ function resumenPeriodos(cantidad) {
 export default function TabConfiguracionGrados({ datos, onCambio, onError }) {
   const [idCiclo, setIdCiclo] = useState(String(datos.cicloActivo?.id || datos.ciclos[0]?.id || ''));
   const [guardando, setGuardando] = useState('');
+  const tabla = useOrden();
 
   const ciclo = datos.ciclos.find((c) => String(c.id) === idCiclo);
   const docentesActivos = datos.docentes.filter((d) => d.activo);
   const nombreDocente = (d) => `${d.nombres} ${d.apellidos}`;
   const docentePorId = Object.fromEntries(datos.docentes.map((d) => [d.id, d]));
+
+  const delCiclo = (lista, g) => lista.find((x) => String(x.id_ciclo) === idCiclo && x.id_grado === g.id);
+  const grados = tabla.ordenar(datos.grados, {
+    Grado: (g) => g.id,
+    Secciones: (g) => datos.secciones.filter((s) => s.id_grado === g.id && String(s.id_ciclo) === idCiclo).length,
+    'Períodos de evaluación': (g) => delCiclo(datos.periodosGrado, g)?.cantidad_periodos ?? PERIODOS_POR_DEFECTO,
+    'Docente encargado': (g) => {
+      const docente = docentePorId[delCiclo(datos.encargadosGrado, g)?.id_docente];
+      return docente && nombreDocente(docente);
+    },
+  });
 
   async function guardar(clave, accion, mensaje) {
     setGuardando(clave);
@@ -56,16 +69,15 @@ export default function TabConfiguracionGrados({ datos, onCambio, onError }) {
             <thead>
               <tr className="border-b border-line bg-base">
                 {['Grado', 'Secciones', 'Períodos de evaluación', 'Docente encargado'].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400">{h}</th>
+                  <ThOrden key={h} columna={h} tabla={tabla} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />
                 ))}
               </tr>
             </thead>
             <tbody>
-              {datos.grados.map((g) => {
-                const periodos = datos.periodosGrado.find((p) => String(p.id_ciclo) === idCiclo && p.id_grado === g.id);
+              {grados.map((g) => {
+                const periodos = delCiclo(datos.periodosGrado, g);
                 const cantidad = periodos?.cantidad_periodos ?? PERIODOS_POR_DEFECTO;
-                const encargado = datos.encargadosGrado
-                  .find((e) => String(e.id_ciclo) === idCiclo && e.id_grado === g.id);
+                const encargado = delCiclo(datos.encargadosGrado, g);
                 const secciones = datos.secciones.filter((s) => s.id_grado === g.id && String(s.id_ciclo) === idCiclo);
                 const docenteActual = encargado && docentePorId[encargado.id_docente];
                 return (
@@ -104,7 +116,7 @@ export default function TabConfiguracionGrados({ datos, onCambio, onError }) {
                         {guardando === `p${g.id}` && <LoaderCircle size={13} className="animate-spin text-brand" />}
                       </div>
                       <p className="mt-1.5 text-[10px] text-gray-500">
-                        {CANTIDADES.slice(0, cantidad).map((p) => nombrePeriodo(p, cantidad)).join(' · ')}
+                        {CANTIDADES.slice(0, cantidad).map((p) => nombrePeriodo(p)).join(' · ')}
                         {!periodos && ' (por defecto)'}
                       </p>
                     </td>
@@ -135,6 +147,9 @@ export default function TabConfiguracionGrados({ datos, onCambio, onError }) {
                         </select>
                         {guardando === `e${g.id}` && <LoaderCircle size={13} className="animate-spin text-brand" />}
                       </div>
+                      {docenteActual && !docenteActual.activo && (
+                        <p className="mt-1.5 text-[11px] text-[#F59E0B]">El encargado está inactivo. Elija a otro docente en la lista.</p>
+                      )}
                     </td>
                   </tr>
                 );
@@ -146,7 +161,7 @@ export default function TabConfiguracionGrados({ datos, onCambio, onError }) {
 
       <div className="space-y-1 text-[11px] text-gray-600">
         <p>
-          Los períodos definen en cuántos cortes evalúan los docentes del grado (2 = semestres, 3 = trimestres).
+          Los períodos definen en cuántos cortes evalúan los docentes del grado.
           No se pueden reducir por debajo del último período que ya tenga evaluaciones.
         </p>
         <p>

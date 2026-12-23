@@ -5,10 +5,12 @@ import {
 export const ACCIONES = ['Crear', 'Actualizar', 'Eliminar'];
 
 // La auditoría crece sin límite: se pagina en el servidor en lugar de descargarla completa.
-export async function cargarPaginaAuditoria({ pagina, porPagina, filtros }) {
+export async function cargarPaginaAuditoria({
+  pagina, porPagina, filtros, orden = 'fecha_creacion', direccion = 'desc',
+}) {
   const [resultado, usuarios] = await Promise.all([
     obtenerPagina('auditoria', {
-      pagina, porPagina, filtros, orden: 'fecha_creacion', direccion: 'desc',
+      pagina, porPagina, filtros, orden, direccion,
     }),
     obtenerTodos('usuarios'),
   ]);

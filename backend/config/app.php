@@ -61,6 +61,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Dirección con la que los usuarios abren el sistema; se usa en los enlaces de los correos.
+    'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
+
     'asset_url' => env('ASSET_URL'),
 
     /*

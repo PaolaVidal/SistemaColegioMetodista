@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Plus, Star, X } from 'lucide-react';
+import BotonIcono from '../../../components/ui/BotonIcono';
 import Buscador from '../../../components/ui/Buscador';
 import { iniciales, nombreCompleto } from '../../../utils/formato';
 
@@ -50,14 +51,12 @@ export default function SelectorEstudiantes({ estudiantes, seleccionados, onChan
           >
             <Star size={10} fill={s.es_contacto_principal ? 'currentColor' : 'none'} />Contacto principal
           </button>
-          <button
-            type="button"
+          <BotonIcono
+            icono={X}
+            etiqueta={`Quitar a ${nombreCompleto(s)}`}
+            color="#EF4444"
             onClick={() => onChange(seleccionados.filter((x) => x.id !== s.id))}
-            aria-label={`Quitar a ${nombreCompleto(s)}`}
-            className="rounded-lg p-1 text-gray-500 hover:bg-[#EF4444]/10 hover:text-[#EF4444]"
-          >
-            <X size={13} />
-          </button>
+          />
         </div>
       ))}
 

@@ -8,9 +8,10 @@ import BotonIcono from '../../../components/ui/BotonIcono';
 import Buscador from '../../../components/ui/Buscador';
 import Cargando from '../../../components/ui/Cargando';
 import Paginacion, { paginar } from '../../../components/ui/Paginacion';
-import Pill from '../../../components/ui/Pill';
 import SelectFiltro from '../../../components/ui/SelectFiltro';
 import StatCard from '../../../components/ui/StatCard';
+import ThOrden from '../../../components/ui/ThOrden';
+import useOrden from '../../../hooks/useOrden';
 import { mensajeError } from '../../../services/api';
 import { obtenerCicloActivo, obtenerSeccionesConGrado } from '../../../services/catalogos';
 import {
@@ -19,9 +20,10 @@ import {
 import { obtenerTodos } from '../../../services/recursos';
 import { fechaCorta, nombreCiclo } from '../../../utils/formato';
 import {
-  ENTREGAS, entregaDeFecha, estadoRango, iconoArchivo, nombreEntrega, rango, rangoEntrega, tamano,
+  NIVELES, entregaDeFecha, entregasDe, estadoRango, iconoArchivo, nivelDeGrado, nombreEntrega, rango, tamano,
 } from '../../../utils/planificaciones';
 import { useCarga } from '../../docente/comunes';
+import CoberturaDocentes from './CoberturaDocentes';
 import FechasEntregas from './FechasEntregas';
 
 const FILAS = 12;
@@ -83,6 +85,15 @@ function filtrosIniciales(cicloActivo) {
   };
 }
 
+// Valor por el que se ordena cada columna de la tabla.
+const VALORES = {
+  Planificación: (p) => p.titulo,
+  Docente: (p) => p.clase.docente,
+  Clase: (p) => [p.clase.asignatura, p.clase.idGrado, p.clase.seccion],
+  Entrega: (p) => [p.entrega, p.fecha_subida],
+  Documento: (p) => p.nombre_archivo,
+};
+
 // Planificaciones (solo lectura): el administrador revisa y descarga los documentos que suben los docentes
 // y ve qué clases aún no tienen planificación.
 export default function Planificaciones() {
@@ -91,6 +102,7 @@ export default function Planificaciones() {
   const [pestana, setPestana] = useState('documentos');
   const [filtros, setFiltros] = useState(null);
   const [pagina, setPagina] = useState(1);
+  const tabla = useOrden(() => setPagina(1));
   const [aviso, setAviso] = useState('');
 
   const actuales = filtros ?? (datos ? filtrosIniciales(datos.cicloActivo) : null);
@@ -113,37 +125,48 @@ export default function Planificaciones() {
 
   if (!datos || !actuales) return error ? <Alerta>{error}</Alerta> : <Cargando texto="Cargando planificaciones..." />;
 
-  // Cobertura por docente: solo importa que cubra las dos entregas del ciclo (un archivo para todas sus
-  // clases o varios por separado, sin patrón); no se cuenta clase por clase.
+  // Cobertura por docente en cada nivel que imparte: solo importa que cubra todas las entregas (un archivo
+  // para todas sus clases o varios por separado, sin patrón); no se cuenta clase por clase.
   const cicloElegido = datos.ciclos.find((c) => String(c.id) === actuales.ciclo) || datos.cicloActivo;
-  const entregaActual = entregaDeFecha(cicloElegido, hoy, datos.rangos);
   const clasesCiclo = datos.clases
-    .filter((c) => !actuales.ciclo || String(c.idCiclo) === actuales.ciclo)
+    .filter((c) => c.idCiclo === cicloElegido?.id)
     .filter((c) => !actuales.docente || String(c.idDocente) === actuales.docente);
   const docentesConClases = [...new Set(clasesCiclo.map((c) => c.idDocente))];
-  const cobertura = docentesConClases.map((id) => {
-    const idsPropias = new Set(clasesCiclo.filter((c) => c.idDocente === id).map((c) => c.id));
-    const subidas = datos.planificaciones.filter((p) => idsPropias.has(p.clase.id));
-    const entregas = Object.fromEntries(ENTREGAS.map((e) => {
-      const deEntrega = subidas.filter((p) => p.entrega === e);
-      return [e, {
-        entregada: deEntrega.length > 0,
-        documentos: new Set(deEntrega.map((p) => p.id_documento_docente)).size,
-        fecha: deEntrega.map((p) => String(p.fecha_subida)).sort().pop() || null,
-      }];
-    }));
+  const niveles = NIVELES.map((n) => {
+    const entregas = entregasDe(cicloElegido, n.id, datos.rangos);
+    const entregaActual = entregaDeFecha(entregas, hoy);
+    const clasesNivel = clasesCiclo.filter((c) => nivelDeGrado(c.grado) === n.id);
+    const docentes = [...new Set(clasesNivel.map((c) => c.idDocente))].map((id) => {
+      const idsPropias = new Set(clasesNivel.filter((c) => c.idDocente === id).map((c) => c.id));
+      const subidas = datos.planificaciones.filter((p) => idsPropias.has(p.clase.id));
+      return {
+        id,
+        nombre: clasesNivel.find((c) => c.idDocente === id).docente,
+        entregas: Object.fromEntries(entregas.map(({ entrega }) => {
+          const deEntrega = subidas.filter((p) => p.entrega === entrega);
+          return [entrega, {
+            entregada: deEntrega.length > 0,
+            documentos: new Set(deEntrega.map((p) => p.id_documento_docente)).size,
+            fecha: deEntrega.map((p) => String(p.fecha_subida)).sort().pop() || null,
+          }];
+        })),
+        documentos: new Set(subidas.map((p) => p.id_documento_docente)).size,
+      };
+    }).sort((a, b) => Number(a.entregas[entregaActual].entregada) - Number(b.entregas[entregaActual].entregada)
+      || a.nombre.localeCompare(b.nombre));
     return {
-      id,
-      nombre: clasesCiclo.find((c) => c.idDocente === id).docente,
-      entregas,
-      documentos: new Set(subidas.map((p) => p.id_documento_docente)).size,
+      ...n, entregas, entregaActual, docentes,
     };
-  }).sort((a, b) => Number(a.entregas[entregaActual].entregada) - Number(b.entregas[entregaActual].entregada)
-    || a.nombre.localeCompare(b.nombre));
-  const completos = cobertura.filter((d) => ENTREGAS.every((e) => d.entregas[e].entregada)).length;
-  const pendientesActual = cobertura.filter((d) => !d.entregas[entregaActual].entregada).length;
+  });
+  const cumplen = (condicion) => docentesConClases.filter((id) => niveles
+    .every((n) => n.docentes.filter((d) => d.id === id).every((d) => condicion(d, n)))).length;
+  const completos = cumplen((d) => Object.values(d.entregas).every((e) => e.entregada));
+  const pendientesActual = docentesConClases.length - cumplen((d, n) => d.entregas[n.entregaActual].entregada);
+  const numerosEntrega = [...new Set(datos.rangos
+    .filter((r) => !actuales.ciclo || String(r.id_ciclo) === actuales.ciclo)
+    .map((r) => r.entrega))].sort((a, b) => a - b);
 
-  const { pagina: paginaActual, totalPaginas, filas } = paginar(filtradas, pagina, FILAS);
+  const { pagina: paginaActual, totalPaginas, filas } = paginar(tabla.ordenar(filtradas, VALORES), pagina, FILAS);
   const grados = [...new Map(datos.clases.map((c) => [c.idGrado, c.grado])).entries()].sort((a, b) => a[0] - b[0]);
   const asignaturas = [...new Set(datos.clases.map((c) => c.asignatura))].sort();
   const hayFiltros = JSON.stringify(actuales) !== JSON.stringify(filtrosIniciales(datos.cicloActivo));
@@ -171,10 +194,10 @@ export default function Planificaciones() {
           valor={new Set(filtradas.map((p) => p.id_documento_docente)).size}
           color="#c2416b"
         />
-        <StatCard icono={CheckCircle} etiqueta="Docentes con ambas entregas" valor={`${completos} / ${docentesConClases.length}`} color="#10B981" />
+        <StatCard icono={CheckCircle} etiqueta="Docentes con todas las entregas" valor={`${completos} / ${docentesConClases.length}`} color="#10B981" />
         <StatCard
           icono={Briefcase}
-          etiqueta={`Docentes sin la ${nombreEntrega(entregaActual)} (actual)`}
+          etiqueta="Docentes con la entrega actual pendiente"
           valor={pendientesActual}
           color={pendientesActual ? '#F59E0B' : '#10B981'}
         />
@@ -183,9 +206,8 @@ export default function Planificaciones() {
       <FechasEntregas
         ciclo={cicloElegido}
         rangos={datos.rangos}
-        entregaActual={entregaActual}
+        hoy={hoy}
         onCambio={async (mensaje) => { setAviso(''); await recargar(); setExito(mensaje); }}
-        onError={(e) => { setExito(''); setAviso(mensajeError(e, 'No se pudieron cambiar las fechas.')); }}
       />
       <Alerta tipo="exito">{exito}</Alerta>
 
@@ -232,8 +254,8 @@ export default function Planificaciones() {
             </>
           )}
           {pestana === 'documentos' && (
-            <SelectFiltro id="entrega-planificaciones-admin" etiqueta="Ambas entregas" icono={Filter} valor={actuales.entrega} onChange={(v) => cambiar('entrega', v)}>
-              {ENTREGAS.map((e) => <option key={e} value={e}>{nombreEntrega(e)}</option>)}
+            <SelectFiltro id="entrega-planificaciones-admin" etiqueta="Todas las entregas" icono={Filter} valor={actuales.entrega} onChange={(v) => cambiar('entrega', v)}>
+              {numerosEntrega.map((e) => <option key={e} value={e}>{nombreEntrega(e)}</option>)}
             </SelectFiltro>
           )}
           {hayFiltros && (
@@ -257,7 +279,7 @@ export default function Planificaciones() {
               <thead>
                 <tr className="border-b border-line bg-base">
                   {['Planificación', 'Docente', 'Clase', 'Entrega', 'Documento', ''].map((h) => (
-                    <th key={h} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400">{h}</th>
+                    <ThOrden key={h} columna={h} tabla={tabla} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />
                   ))}
                 </tr>
               </thead>
@@ -333,57 +355,7 @@ export default function Planificaciones() {
             unidad="planificaciones"
           />
         </div>
-      ) : (
-        <div className="overflow-hidden rounded-xl border border-line bg-card">
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-line bg-base">
-                  {['Docente', ...ENTREGAS.map((e) => {
-                    const r = rangoEntrega(cicloElegido, e, datos.rangos);
-                    return `${nombreEntrega(e)}${r ? ` (${fechaCorta(r.inicio)} — ${fechaCorta(r.fin)})` : ''}`;
-                  }), 'Documentos subidos'].map((h) => (
-                    <th key={h} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {cobertura.length === 0 && (
-                  <tr>
-                    <td colSpan={ENTREGAS.length + 2} className="px-4 py-14 text-center text-sm text-gray-500">
-                      No hay docentes con clases para los filtros elegidos.
-                    </td>
-                  </tr>
-                )}
-                {cobertura.map((d) => (
-                  <tr key={d.id} className="border-b border-line transition-colors last:border-b-0 hover:bg-line/40">
-                    <td className="px-4 py-3 font-display font-semibold whitespace-nowrap text-white">{d.nombre}</td>
-                    {ENTREGAS.map((e) => {
-                      const { entregada, documentos, fecha } = d.entregas[e];
-                      let pendiente = { texto: 'Aún no corresponde', color: '#6b7280' };
-                      if (e === entregaActual) pendiente = { texto: 'Pendiente', color: '#F59E0B' };
-                      else if (e < entregaActual) pendiente = { texto: 'No entregada', color: '#EF4444' };
-                      return (
-                        <td key={e} className="px-4 py-3">
-                          {entregada ? (
-                            <>
-                              <Pill color="#10B981" icono={CheckCircle}>Entregada</Pill>
-                              <p className="mt-1 text-[10px] text-gray-500">
-                                {`${fechaCorta(fecha)} · ${documentos} documento(s)`}
-                              </p>
-                            </>
-                          ) : <Pill color={pendiente.color}>{pendiente.texto}</Pill>}
-                        </td>
-                      );
-                    })}
-                    <td className="px-4 py-3 text-gray-300">{d.documentos}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      ) : <CoberturaDocentes niveles={niveles} />}
 
       <p className="flex items-center gap-1.5 text-[11px] text-gray-600">
         <AlertTriangle size={11} />

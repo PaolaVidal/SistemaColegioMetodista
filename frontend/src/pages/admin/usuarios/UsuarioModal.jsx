@@ -1,19 +1,30 @@
-import { useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Pencil, RefreshCw } from 'lucide-react';
 import Alerta from '../../../components/ui/Alerta';
 import Boton from '../../../components/ui/Boton';
+import CampoContrasena from '../../../components/ui/CampoContrasena';
+import Desplegable from '../../../components/ui/Desplegable';
 import EstadoBadge from '../../../components/ui/EstadoBadge';
 import Field from '../../../components/ui/Field';
 import Modal from '../../../components/ui/Modal';
 import Pill from '../../../components/ui/Pill';
 import { mensajeError } from '../../../services/api';
-import { guardarUsuario } from '../../../services/usuarios';
+import { generarContrasena, sugerirNombreUsuario } from '../../../services/cuentas';
+import { guardarUsuario, tipoPersona } from '../../../services/usuarios';
 import { fechaCorta, nombreCompleto } from '../../../utils/formato';
 import estiloRol from './roles';
 
-function validar(form, esNuevo) {
+const NOMBRES_PERSONA = { docente: 'docente', estudiante: 'estudiante', responsable: 'responsable' };
+
+function correoOpcional(roles, idRol) {
+  const rol = roles.find((x) => String(x.id) === String(idRol))?.nombre || '';
+  return ['encargado', 'responsable'].includes(rol.trim().toLowerCase());
+}
+
+function validar(form, esNuevo, sinCorreo) {
   if (!form.nombre_usuario.trim()) return 'El nombre de usuario es obligatorio.';
-  if (!/^\S+@\S+\.\S+$/.test(form.correo.trim())) return 'Ingrese un correo electrónico válido.';
+  const correo = form.correo.trim();
+  if (!(sinCorreo && !correo) && !/^\S+@\S+\.\S+$/.test(correo)) return 'Ingrese un correo electrónico válido.';
   if (!form.id_rol) return 'Seleccione un rol.';
   if (esNuevo && !form.contrasena) return 'La contraseña es obligatoria para un usuario nuevo.';
   if (form.contrasena && form.contrasena.length < 8) return 'La contraseña debe tener al menos 8 caracteres.';
@@ -24,7 +35,7 @@ function validar(form, esNuevo) {
 function Detalle({ usuario }) {
   const { color, icono } = estiloRol(usuario.rol);
   const filas = [
-    ['Correo electrónico', usuario.correo],
+    ['Correo electrónico', usuario.correo || 'Sin correo'],
     ['Persona vinculada', usuario.persona ? `${nombreCompleto(usuario.persona)} (${usuario.persona.tipo})` : 'Sin vínculo'],
     ['Teléfono', usuario.persona?.telefono || '—'],
     ['Último acceso', usuario.ultimo_login ? fechaCorta(usuario.ultimo_login) : 'Nunca ha iniciado sesión'],
@@ -53,7 +64,7 @@ function Detalle({ usuario }) {
 }
 
 export default function UsuarioModal({
-  modo, usuario, roles, onClose, onEditar, onGuardado,
+  modo, usuario, roles, sinCuenta, onClose, onEditar, onGuardado,
 }) {
   const esNuevo = modo === 'crear';
   const [form, setForm] = useState({
@@ -63,17 +74,58 @@ export default function UsuarioModal({
     activo: usuario ? Boolean(usuario.activo) : true,
     contrasena: '',
     confirmacion: '',
+    id_persona: '',
   });
+  // Contraseña creada con «Generar contraseña»: se muestra mientras no se cambie a mano.
+  const [generada, setGenerada] = useState('');
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const sinCorreo = correoOpcional(roles, form.id_rol);
+  const tipo = tipoPersona(roles.find((x) => String(x.id) === form.id_rol)?.nombre);
+  const personas = (tipo && sinCuenta[tipo]) || [];
+  // Nombre y correo puestos automáticamente: se reemplazan al elegir a otra persona, lo escrito a mano no.
+  const sugerido = useRef({ nombre_usuario: '', correo: '' });
 
   function alEscribir(evento) {
     const { name, value } = evento.target;
     setForm((actual) => ({ ...actual, [name]: value }));
   }
 
+  function generar() {
+    const contrasena = generarContrasena();
+    setGenerada(contrasena);
+    setForm((actual) => ({ ...actual, contrasena, confirmacion: contrasena }));
+  }
+
+  function sugerir(campo, valor) {
+    const anterior = sugerido.current[campo];
+    sugerido.current[campo] = valor;
+    setForm((actual) => (actual[campo].trim() && actual[campo] !== anterior ? actual : { ...actual, [campo]: valor }));
+  }
+
+  async function elegirPersona(id) {
+    setForm((actual) => ({ ...actual, id_persona: id }));
+    const persona = personas.find((x) => String(x.id) === id);
+    sugerir('correo', persona?.correo || '');
+    if (!esNuevo) return;
+    if (!persona) {
+      sugerir('nombre_usuario', '');
+      return;
+    }
+    try {
+      sugerir('nombre_usuario', await sugerirNombreUsuario(persona.nombres, persona.apellidos));
+    } catch {
+      // Sin sugerencia el nombre de usuario se escribe a mano.
+    }
+  }
+
+  function cambiarRol(evento) {
+    if (form.id_persona) elegirPersona('');
+    alEscribir(evento);
+  }
+
   async function guardar() {
-    const problema = validar(form, esNuevo);
+    const problema = validar(form, esNuevo, sinCorreo);
     if (problema) {
       setError(problema);
       return;
@@ -82,14 +134,21 @@ export default function UsuarioModal({
     setGuardando(true);
     const datos = {
       nombre_usuario: form.nombre_usuario.trim(),
-      correo: form.correo.trim(),
+      correo: form.correo.trim() || null,
       id_rol: Number(form.id_rol),
       activo: form.activo,
     };
     if (form.contrasena) datos.contrasena = form.contrasena;
+    if (form.id_persona) datos.persona = { tipo, id: Number(form.id_persona) };
     try {
       await guardarUsuario(usuario?.id, datos);
-      onGuardado(esNuevo ? 'Usuario registrado correctamente.' : 'Cambios guardados correctamente.');
+      let mensaje = 'Cambios guardados correctamente.';
+      if (esNuevo) {
+        mensaje = datos.correo
+          ? `Usuario registrado. Sus datos de acceso se enviarán a ${datos.correo}.`
+          : 'Usuario registrado. No tiene correo: entréguele usted sus datos de acceso.';
+      }
+      onGuardado(mensaje);
     } catch (e) {
       setError(mensajeError(e, 'No se pudo guardar el usuario.'));
       setGuardando(false);
@@ -145,12 +204,43 @@ export default function UsuarioModal({
           />
         </Field>
         <Field id="id_rol" etiqueta="Rol *">
-          <select id="id_rol" name="id_rol" className="input-field" value={form.id_rol} onChange={alEscribir}>
+          <select id="id_rol" name="id_rol" className="input-field" value={form.id_rol} onChange={cambiarRol}>
             <option value="">Seleccione...</option>
             {roles.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
           </select>
         </Field>
-        <Field id="correo-usuario" etiqueta="Correo electrónico *" ancho={2}>
+        {tipo && !usuario?.persona && (
+          <Field id="persona-usuario" etiqueta={`Relacionar con un ${NOMBRES_PERSONA[tipo]} ya registrado (opcional)`} ancho={2}>
+            {personas.length > 0 ? (
+              <div className="flex">
+                <Desplegable
+                  id="persona-usuario"
+                  etiqueta={`Sin relacionar (${personas.length} sin cuenta)`}
+                  valor={form.id_persona}
+                  onChange={elegirPersona}
+                  completo
+                  opciones={personas.map((x) => ({
+                    valor: String(x.id),
+                    texto: [nombreCompleto(x), x.documento, !x.activo && 'inactivo'].filter(Boolean).join(' · '),
+                  }))}
+                />
+              </div>
+            ) : (
+              <p className="rounded-lg border border-line bg-card px-3 py-2 text-[11px] text-gray-500">
+                {`Todos los ${NOMBRES_PERSONA[tipo]}s registrados ya tienen una cuenta.`}
+              </p>
+            )}
+            {form.id_persona && tipo === 'estudiante' && (
+              <p className="mt-1.5 text-[11px] text-gray-500">El correo de la cuenta será también el correo del estudiante.</p>
+            )}
+          </Field>
+        )}
+        {usuario?.persona && (
+          <p className="col-span-2 rounded-lg border border-line bg-card px-3 py-2 text-[11px] text-gray-400">
+            {`Persona vinculada: ${nombreCompleto(usuario.persona)} (${usuario.persona.tipo}).`}
+          </p>
+        )}
+        <Field id="correo-usuario" etiqueta={sinCorreo ? 'Correo electrónico (opcional)' : 'Correo electrónico *'} ancho={2}>
           <input
             id="correo-usuario"
             name="correo"
@@ -163,28 +253,35 @@ export default function UsuarioModal({
           />
         </Field>
         <Field id="contrasena-usuario" etiqueta={esNuevo ? 'Contraseña *' : 'Nueva contraseña'}>
-          <input
+          <CampoContrasena
             id="contrasena-usuario"
             name="contrasena"
-            type="password"
             autoComplete="new-password"
-            className="input-field"
             value={form.contrasena}
             onChange={alEscribir}
             placeholder={esNuevo ? 'Mínimo 8 caracteres' : 'Dejar vacío para no cambiar'}
           />
         </Field>
         <Field id="confirmacion-usuario" etiqueta="Confirmar contraseña">
-          <input
+          <CampoContrasena
             id="confirmacion-usuario"
             name="confirmacion"
-            type="password"
             autoComplete="new-password"
-            className="input-field"
             value={form.confirmacion}
             onChange={alEscribir}
           />
         </Field>
+        {esNuevo && (
+          <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Boton variante="secundario" onClick={generar}><RefreshCw size={12} />Generar contraseña</Boton>
+            {generada && form.contrasena === generada && (
+              <p className="text-xs text-gray-400" role="status">
+                {'Generada: '}
+                <span className="font-mono font-bold tracking-wider text-white select-all">{generada}</span>
+              </p>
+            )}
+          </div>
+        )}
         <Field id="activo-usuario" etiqueta="Estado">
           <select
             id="activo-usuario"
@@ -197,6 +294,11 @@ export default function UsuarioModal({
           </select>
         </Field>
       </div>
+      {esNuevo && (
+        <p className="text-[11px] text-gray-600">
+          Al registrarlo, el usuario recibirá en su correo la contraseña y el enlace para iniciar sesión.
+        </p>
+      )}
       {!esNuevo && (
         <p className="text-[11px] text-gray-600">
           Cambiar la contraseña, el rol o el estado cierra las sesiones abiertas de este usuario.

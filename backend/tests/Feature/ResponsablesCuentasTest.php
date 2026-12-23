@@ -65,6 +65,66 @@ class ResponsablesCuentasTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('dui');
     }
 
+    public function test_responsable_se_registra_sin_correo_e_inicia_sesion_con_su_usuario(): void
+    {
+        $this->actuarComoAdministrador();
+        DB::table('roles')->where('nombre', 'Encargado')->exists() || DB::table('roles')->insert(['nombre' => 'Encargado']);
+
+        $respuesta = $this->postJson('/api/familias', [
+            'nombres' => 'Julia', 'apellidos' => 'Sincorreo', 'dui' => '11234567-8', 'activo' => true, 'correo' => null,
+            'usuario' => ['correo' => null, 'contrasena' => 'password123'],
+        ])->assertCreated()->assertJsonPath('usuario.correo', null);
+        $usuario = $respuesta->json('usuario');
+        $this->postJson('/api/auth/login', ['identificador' => $usuario['nombre_usuario'], 'contrasena' => 'password123'])->assertOk();
+
+        // Se puede editar sin correo, pero los demás roles sí lo necesitan.
+        $this->putJson("/api/usuarios/{$usuario['id']}", ['correo' => null, 'activo' => true])->assertOk();
+        $this->putJson("/api/usuarios/{$usuario['id']}", ['id_rol' => DB::table('roles')->where('nombre', 'Administrador')->value('id')])
+            ->assertUnprocessable()->assertJsonValidationErrors('correo');
+    }
+
+    public function test_usuario_se_relaciona_con_una_persona_existente_sin_cuenta(): void
+    {
+        $this->actuarComoAdministrador();
+        $roles = [];
+        foreach (['Docente', 'Estudiante', 'Encargado'] as $nombre) {
+            $roles[$nombre] = DB::table('roles')->where('nombre', $nombre)->value('id')
+                ?? DB::table('roles')->insertGetId(['nombre' => $nombre]);
+        }
+        $cuenta = fn (string $nombre, string $rol, ?array $persona) => [
+            'nombre_usuario' => $nombre, 'correo' => "{$nombre}@colegiometodista.test", 'id_rol' => $roles[$rol],
+            'contrasena' => 'password123', 'activo' => true, 'persona' => $persona,
+        ];
+        $estudiante = $this->crearEstudiante('PRB0000009');
+        DB::table('estudiantes')->where('id', $estudiante)->update(['correo' => 'anterior@colegiometodista.test']);
+        $responsable = DB::table('responsables')->insertGetId([
+            'nombres' => 'Ana', 'apellidos' => 'Vinculada', 'dui' => '21234567-8', 'activo' => true,
+        ]);
+
+        $id = $this->postJson('/api/usuarios', $cuenta('vinculo-estudiante', 'Estudiante', ['tipo' => 'estudiante', 'id' => $estudiante]))
+            ->assertCreated()->json('id');
+        $this->assertDatabaseHas('estudiantes', [
+            'id' => $estudiante, 'id_usuario' => $id, 'correo' => 'vinculo-estudiante@colegiometodista.test',
+        ]);
+        $this->assertDatabaseHas('usuarios', ['id' => $id, 'correo' => 'vinculo-estudiante@colegiometodista.test']);
+
+        // Rechazos: persona con cuenta, rol que no corresponde y persona inexistente. No queda la cuenta a medias.
+        $this->postJson('/api/usuarios', $cuenta('vinculo-repetido', 'Estudiante', ['tipo' => 'estudiante', 'id' => $estudiante]))
+            ->assertUnprocessable()->assertJsonValidationErrors('persona');
+        $this->postJson('/api/usuarios', $cuenta('vinculo-rol', 'Docente', ['tipo' => 'responsable', 'id' => $responsable]))
+            ->assertUnprocessable()->assertJsonValidationErrors('persona');
+        $this->postJson('/api/usuarios', $cuenta('vinculo-nadie', 'Docente', ['tipo' => 'docente', 'id' => 99999999]))
+            ->assertUnprocessable()->assertJsonValidationErrors('persona');
+        $this->assertSame(0, DB::table('usuarios')->whereIn('nombre_usuario', ['vinculo-repetido', 'vinculo-rol', 'vinculo-nadie'])->count());
+
+        // Una cuenta sin persona se puede relacionar después, una sola vez.
+        $suelto = $this->postJson('/api/usuarios', $cuenta('vinculo-despues', 'Encargado', null))->assertCreated()->json('id');
+        $vinculo = ['persona' => ['tipo' => 'responsable', 'id' => $responsable]];
+        $this->putJson("/api/usuarios/{$suelto}", $vinculo)->assertOk();
+        $this->assertDatabaseHas('responsables', ['id' => $responsable, 'id_usuario' => $suelto]);
+        $this->putJson("/api/usuarios/{$suelto}", $vinculo)->assertUnprocessable()->assertJsonValidationErrors('persona');
+    }
+
     private function actuarComoAdministrador(): void
     {
         $rol = DB::table('roles')->where('nombre', 'Administrador')->value('id')

@@ -7,11 +7,14 @@ import {
   TrendingDown, XCircle,
 } from 'lucide-react';
 import Alerta from '../../../components/ui/Alerta';
+import BotonIcono from '../../../components/ui/BotonIcono';
 import Buscador from '../../../components/ui/Buscador';
 import Cargando from '../../../components/ui/Cargando';
 import Paginacion, { paginar } from '../../../components/ui/Paginacion';
 import Pill from '../../../components/ui/Pill';
 import SelectFiltro from '../../../components/ui/SelectFiltro';
+import ThOrden from '../../../components/ui/ThOrden';
+import useOrden from '../../../hooks/useOrden';
 import { mensajeError } from '../../../services/api';
 import cargarAsistencias from '../../../services/asistencias';
 import { iniciales, nombreCiclo, nombreCompleto } from '../../../utils/formato';
@@ -27,7 +30,8 @@ function filtrosIniciales(cicloActivo) {
   return {
     buscar: '',
     ciclo: cicloActivo ? String(cicloActivo.id) : '',
-    fecha: '',
+    desde: '',
+    hasta: '',
     grado: '',
     seccion: '',
     asignatura: '',
@@ -46,11 +50,22 @@ function TooltipAsistencia({ active, payload, label }) {
   );
 }
 
+// Valor por el que se ordena cada columna de la tabla.
+const VALORES = {
+  Estudiante: (r) => r.estudiante && nombreCompleto(r.estudiante),
+  Fecha: (r) => r.fecha,
+  Asignatura: (r) => r.asignatura,
+  Docente: (r) => r.docente,
+  'Grado / Sección': (r) => [r.idGrado, r.seccion],
+  Estado: (r) => r.estado,
+};
+
 export default function Asistencia() {
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState('');
   const [filtros, setFiltros] = useState(null);
   const [pagina, setPagina] = useState(1);
+  const tabla = useOrden(() => setPagina(1));
   const [idEstudianteDrawer, setIdEstudianteDrawer] = useState(null);
 
   useEffect(() => {
@@ -86,7 +101,8 @@ export default function Asistencia() {
     return delCiclo
       .filter((r) => !termino || nombreCompleto(r.estudiante).toLowerCase().includes(termino)
         || r.estudiante?.codigo_nie.includes(termino))
-      .filter((r) => !filtros.fecha || r.fecha === filtros.fecha)
+      .filter((r) => !filtros.desde || r.fecha >= filtros.desde)
+      .filter((r) => !filtros.hasta || r.fecha <= filtros.hasta)
       .filter((r) => !filtros.grado || String(r.idGrado) === filtros.grado)
       .filter((r) => !filtros.seccion || r.seccion === filtros.seccion)
       .filter((r) => !filtros.asignatura || r.asignatura === filtros.asignatura)
@@ -112,7 +128,7 @@ export default function Asistencia() {
   if (error && !datos) return <Alerta>{error}</Alerta>;
   if (!datos || !filtros) return <Cargando texto="Cargando asistencia..." />;
 
-  const { pagina: paginaActual, totalPaginas, filas } = paginar(filtrados, pagina, FILAS);
+  const { pagina: paginaActual, totalPaginas, filas } = paginar(tabla.ordenar(filtrados, VALORES), pagina, FILAS);
   const contar = (estado) => filtrados.filter((r) => r.estado === estado).length;
   const porcentaje = porcentajeAsistencia(filtrados);
   const proporcion = (n) => (filtrados.length ? `${((n / filtrados.length) * 100).toFixed(1)}% del total` : '—');
@@ -120,6 +136,7 @@ export default function Asistencia() {
   const nombresSeccion = [...new Set(datos.secciones.map((s) => s.nombre.trim()))].sort();
   const hayFiltros = JSON.stringify(filtros) !== JSON.stringify(filtrosIniciales(datos.cicloActivo));
   const idsRecurrentes = new Set(recurrentes.map((r) => r.id));
+  const rangoInvertido = Boolean(filtros.desde && filtros.hasta && filtros.desde > filtros.hasta);
 
   function cambiarFiltro(campo, valor) {
     setFiltros((actual) => ({ ...actual, [campo]: valor }));
@@ -230,16 +247,25 @@ export default function Asistencia() {
           <SelectFiltro id="filtro-ciclo-asistencia" etiqueta="Ciclo" icono={Calendar} valor={filtros.ciclo} onChange={(v) => cambiarFiltro('ciclo', v)}>
             {datos.ciclos.map((c) => <option key={c.id} value={c.id}>{nombreCiclo(c)}</option>)}
           </SelectFiltro>
-          <div className="flex flex-shrink-0 items-center gap-1.5 rounded-lg border border-line bg-base px-3 py-2">
-            <Calendar size={12} className="text-gray-500" />
-            <label htmlFor="filtro-fecha-asistencia" className="sr-only">Fecha</label>
-            <input
-              id="filtro-fecha-asistencia"
-              type="date"
-              value={filtros.fecha}
-              onChange={(e) => cambiarFiltro('fecha', e.target.value)}
-              className="cursor-pointer bg-transparent text-xs text-gray-300 outline-none"
-            />
+          <div
+            className={`flex flex-shrink-0 flex-wrap items-center gap-1.5 rounded-lg border bg-base px-3 py-2 text-xs text-gray-500
+              ${rangoInvertido ? 'border-[#EF4444]' : 'border-line'}`}
+          >
+            <Calendar size={12} />
+            {[['desde', 'Desde', { max: filtros.hasta }], ['hasta', 'hasta', { min: filtros.desde }]].map(([campo, texto, limite]) => (
+              <label key={campo} htmlFor={`filtro-${campo}-asistencia`} className="flex items-center gap-1.5">
+                {texto}
+                <input
+                  id={`filtro-${campo}-asistencia`}
+                  type="date"
+                  value={filtros[campo]}
+                  min={limite.min || undefined}
+                  max={limite.max || undefined}
+                  onChange={(e) => cambiarFiltro(campo, e.target.value)}
+                  className="cursor-pointer bg-transparent text-xs text-gray-300 outline-none"
+                />
+              </label>
+            ))}
           </div>
           <SelectFiltro
             id="filtro-grado-asistencia"
@@ -297,6 +323,9 @@ export default function Asistencia() {
           )}
           <span className="ml-auto text-xs text-gray-500">{`${filtrados.length.toLocaleString('es-SV')} registros`}</span>
         </div>
+        {rangoInvertido && (
+          <p className="mt-2 text-[11px] text-[#EF4444]">La fecha final es anterior a la inicial: corrija el rango para ver registros.</p>
+        )}
       </div>
 
       <div className="overflow-hidden rounded-xl border border-line bg-card">
@@ -305,7 +334,7 @@ export default function Asistencia() {
             <thead>
               <tr className="border-b border-line bg-base">
                 {['Estudiante', 'Fecha', 'Asignatura', 'Docente', 'Grado / Sección', 'Estado', ''].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400">{h}</th>
+                  <ThOrden key={h} columna={h} tabla={tabla} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />
                 ))}
               </tr>
             </thead>
@@ -366,16 +395,13 @@ export default function Asistencia() {
                     <td className="px-4 py-3"><Pill color={color} icono={icono}>{r.estado}</Pill></td>
                     <td className="px-4 py-3">
                       {r.estudiante && (
-                        <button
-                          type="button"
+                        <BotonIcono
+                          icono={Eye}
+                          etiqueta={`Ver historial de ${nombreCompleto(r.estudiante)}`}
+                          texto="Historial"
+                          color="#e58fa8"
                           onClick={() => setIdEstudianteDrawer(r.estudiante.id)}
-                          title="Ver historial del estudiante"
-                          aria-label={`Ver historial de ${nombreCompleto(r.estudiante)}`}
-                          className="rounded-lg p-1.5 text-gray-500 opacity-70 transition-all group-hover:opacity-100 hover:bg-brand/10
-                            hover:text-brand-soft"
-                        >
-                          <Eye size={13} />
-                        </button>
+                        />
                       )}
                     </td>
                   </tr>

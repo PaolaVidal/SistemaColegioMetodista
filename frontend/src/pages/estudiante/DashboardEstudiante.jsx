@@ -4,7 +4,7 @@ import {
   PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip,
 } from 'recharts';
 import {
-  Bell, BookOpen, Calendar, ClipboardList, Clock, DollarSign, FileText, Megaphone, TrendingUp,
+  Bell, BookOpen, Calendar, ClipboardList, Clock, DollarSign, FileText, Megaphone, ShieldAlert, TrendingUp,
 } from 'lucide-react';
 import Alerta from '../../components/ui/Alerta';
 import Cargando from '../../components/ui/Cargando';
@@ -30,6 +30,7 @@ const ACCESOS = [
   { etiqueta: 'Horario', icono: Clock, ruta: '/horario' },
   { etiqueta: 'Evaluaciones', icono: FileText, ruta: '/evaluaciones' },
   { etiqueta: 'Estado de cuenta', icono: DollarSign, ruta: '/estado-cuenta' },
+  { etiqueta: 'Deméritos', icono: ShieldAlert, ruta: '/demeritos' },
 ];
 
 function minutos(horaTexto) {
@@ -68,6 +69,8 @@ export default function DashboardEstudiante() {
   const { datos, error, delCiclo } = usePortalEstudiante();
   const base = useRutaBase();
   const esEncargado = Boolean(useHijo());
+  // Los anulados forman parte del historial, pero el aviso solo cuenta los vigentes.
+  const demeritosVigentes = (datos?.demeritos || []).filter((d) => d.estado);
   const [anuncios, setAnuncios] = useState([]);
 
   useEffect(() => {
@@ -233,7 +236,7 @@ export default function DashboardEstudiante() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-semibold text-white">{evaluacionPorId[n.idEvaluacion]?.nombre}</p>
                       <p className="truncate text-[11px] text-gray-500">
-                        {`${clase?.asignatura} · ${nombrePeriodo(n.periodo, matricula.periodos)}`}
+                        {`${clase?.asignatura} · ${nombrePeriodo(n.periodo)}`}
                       </p>
                     </div>
                     <p className="font-display text-sm font-bold" style={{ color: colorNota(n.nota) }}>{formatoNota(n.nota)}</p>
@@ -261,7 +264,7 @@ export default function DashboardEstudiante() {
 
           <div>
             <SectionTitle>Accesos rápidos</SectionTitle>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
               {ACCESOS.map((acceso, i) => (
                 <button
                   key={acceso.etiqueta}
@@ -278,6 +281,17 @@ export default function DashboardEstudiante() {
               ))}
             </div>
           </div>
+          {demeritosVigentes.length > 0 && (
+            <button
+              type="button"
+              onClick={() => navegar(`${base}/demeritos`)}
+              className="flex items-center gap-1.5 text-left text-[11px] text-[#EF4444] hover:underline"
+            >
+              <ShieldAlert size={12} />
+              {`${esEncargado ? 'Su hijo tiene' : 'Tiene'} ${demeritosVigentes.length} demérito(s) vigente(s). `
+                + `Último: ${fechaCorta(demeritosVigentes[0].fecha)}.`}
+            </button>
+          )}
           {asistencia !== null && asistencia < 85 && (
             <p className="text-[11px]" style={{ color: colorPorcentaje(asistencia) }}>
               {esEncargado

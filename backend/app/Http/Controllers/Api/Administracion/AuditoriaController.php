@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Administracion;
 
 use App\Http\Controllers\Api\Support\CrudController;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AuditoriaController extends CrudController
 {
@@ -22,6 +23,11 @@ class AuditoriaController extends CrudController
     public function destroy(int $registro)
     {
         abort(405, 'La auditoría es inmutable.');
+    }
+
+    protected function ordenesAdicionales(): array
+    {
+        return ['usuario' => DB::table('usuarios')->select('nombre_usuario')->whereColumn('usuarios.id', 'auditoria.id_usuario')];
     }
 
     protected function presentar(object $registro): object

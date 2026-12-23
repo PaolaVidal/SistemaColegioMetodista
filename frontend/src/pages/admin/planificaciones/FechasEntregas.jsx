@@ -1,145 +1,154 @@
 import { useState } from 'react';
-import { CalendarRange, Pencil, RotateCcw } from 'lucide-react';
+import { CalendarRange, Pencil } from 'lucide-react';
 import Boton from '../../../components/ui/Boton';
 import Field from '../../../components/ui/Field';
 import ModalFormulario from '../../../components/ui/ModalFormulario';
-import { guardarRangosEntregas, restablecerRangosEntregas } from '../../../services/portalDocente';
+import { guardarRangosEntregas } from '../../../services/portalDocente';
 import { fechaCorta, nombreCiclo } from '../../../utils/formato';
-import { ENTREGAS, nombreEntrega, rangoEntrega } from '../../../utils/planificaciones';
+import {
+  MAXIMO_ENTREGAS, NIVELES, entregaDeFecha, entregasDe, nombreEntrega, repartirCiclo,
+} from '../../../utils/planificaciones';
 
-function EditorFechas({
-  ciclo, rangos, onGuardado, onClose,
+const CANTIDADES = Array.from({ length: MAXIMO_ENTREGAS }, (_, i) => i + 1);
+
+function EditorEntregas({
+  ciclo, nivel, entregas, onGuardado, onClose,
 }) {
-  const inicial = Object.fromEntries(ENTREGAS.map((e) => [e, rangoEntrega(ciclo, e, rangos)]));
-  const [form, setForm] = useState(inicial);
+  const [form, setForm] = useState(entregas.map(({ inicio, fin }) => ({ inicio, fin })));
   const minimo = String(ciclo.fecha_inicio).slice(0, 10);
   const maximo = String(ciclo.fecha_fin).slice(0, 10);
-  const cambiar = (entrega, campo) => (e) => setForm({
-    ...form, [entrega]: { ...form[entrega], [campo]: e.target.value },
-  });
+  const cambiar = (indice, campo) => (e) => setForm(form
+    .map((r, i) => (i === indice ? { ...r, [campo]: e.target.value } : r)));
+
+  // Al cambiar el número se reparten las fechas; al volver al número guardado se recuperan las guardadas.
+  function cambiarCantidad(e) {
+    const cantidad = Number(e.target.value);
+    setForm(cantidad === entregas.length
+      ? entregas.map(({ inicio, fin }) => ({ inicio, fin })) : repartirCiclo(ciclo, cantidad));
+  }
 
   function validar() {
-    const faltante = ENTREGAS.find((e) => !form[e].inicio || !form[e].fin);
-    if (faltante) return `Complete las fechas de la ${nombreEntrega(faltante)}.`;
-    const invertida = ENTREGAS.find((e) => form[e].fin < form[e].inicio);
-    if (invertida) return `En la ${nombreEntrega(invertida)} la fecha final es anterior a la inicial.`;
-    const fuera = ENTREGAS.find((e) => form[e].inicio < minimo || form[e].fin > maximo);
-    if (fuera) return `La ${nombreEntrega(fuera)} debe quedar dentro del ciclo (${fechaCorta(minimo)} a ${fechaCorta(maximo)}).`;
-    if (form[1].fin >= form[2].inicio) return 'La 1.ª entrega debe terminar antes de que empiece la 2.ª.';
+    for (let i = 0; i < form.length; i += 1) {
+      const { inicio, fin } = form[i];
+      const nombre = nombreEntrega(i + 1);
+      if (!inicio || !fin) return `Complete las fechas de la ${nombre}.`;
+      if (fin < inicio) return `En la ${nombre} la fecha final es anterior a la inicial.`;
+      if (inicio < minimo || fin > maximo) {
+        return `La ${nombre} debe quedar dentro del ciclo (${fechaCorta(minimo)} a ${fechaCorta(maximo)}).`;
+      }
+      if (i > 0 && inicio <= form[i - 1].fin) {
+        return `La ${nombreEntrega(i)} debe terminar antes de que empiece la ${i + 1}.ª.`;
+      }
+    }
     return '';
   }
 
   return (
     <ModalFormulario
-      titulo={`Fechas de las entregas · ${nombreCiclo(ciclo)}`}
-      subtitulo="Rango que cubre cada entrega de planificaciones. Las ya subidas toman las nuevas fechas."
-      textoGuardar="Guardar fechas"
+      titulo={`Entregas de ${nivel.nombre} · ${nombreCiclo(ciclo)}`}
+      subtitulo="Cuántas planificaciones se entregan y en qué fechas. Las ya subidas toman las nuevas fechas."
+      textoGuardar="Guardar entregas"
       validar={validar}
       onGuardar={async () => {
-        await guardarRangosEntregas(ciclo.id, ENTREGAS.map((e) => ({
-          entrega: e, fecha_inicio: form[e].inicio, fecha_fin: form[e].fin,
-        })));
-        await onGuardado('Fechas de las entregas actualizadas.');
+        const fechas = form.map((r) => ({ fecha_inicio: r.inicio, fecha_fin: r.fin }));
+        await guardarRangosEntregas(ciclo.id, nivel.id, fechas);
+        await onGuardado(`Entregas de ${nivel.nombre} actualizadas.`);
       }}
       onClose={onClose}
     >
-      {ENTREGAS.map((e) => (
-        <div key={e} className="rounded-lg border border-line bg-base p-3">
-          <p className="mb-2 flex items-center gap-1.5 font-display text-xs font-semibold text-white">
-            <CalendarRange size={12} className="text-brand-soft" />{nombreEntrega(e)}
-          </p>
-          <div className="grid grid-cols-2 gap-3">
-            <Field id={`entrega-${e}-inicio`} etiqueta="Desde">
-              <input
-                id={`entrega-${e}-inicio`}
-                type="date"
-                className="input-field"
-                min={minimo}
-                max={maximo}
-                value={form[e].inicio}
-                onChange={cambiar(e, 'inicio')}
-              />
-            </Field>
-            <Field id={`entrega-${e}-fin`} etiqueta="Hasta">
-              <input
-                id={`entrega-${e}-fin`}
-                type="date"
-                className="input-field"
-                min={form[e].inicio || minimo}
-                max={maximo}
-                value={form[e].fin}
-                onChange={cambiar(e, 'fin')}
-              />
-            </Field>
+      <Field id="cantidad-entregas" etiqueta="Número de entregas">
+        <select id="cantidad-entregas" className="input-field" value={form.length} onChange={cambiarCantidad}>
+          {CANTIDADES.map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+        <p className="mt-1.5 text-[10px] text-gray-500">
+          Al cambiar el número, el ciclo se reparte en partes iguales; luego puede ajustar las fechas.
+        </p>
+      </Field>
+      {form.map((r, i) => {
+        const numero = i + 1;
+        return (
+          <div key={numero} className="rounded-lg border border-line bg-base p-3">
+            <p className="mb-2 flex items-center gap-1.5 font-display text-xs font-semibold text-white">
+              <CalendarRange size={12} className="text-brand-soft" />{nombreEntrega(numero)}
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <Field id={`entrega-${numero}-inicio`} etiqueta="Desde">
+                <input
+                  id={`entrega-${numero}-inicio`}
+                  type="date"
+                  className="input-field"
+                  min={minimo}
+                  max={maximo}
+                  value={r.inicio}
+                  onChange={cambiar(i, 'inicio')}
+                />
+              </Field>
+              <Field id={`entrega-${numero}-fin`} etiqueta="Hasta">
+                <input
+                  id={`entrega-${numero}-fin`}
+                  type="date"
+                  className="input-field"
+                  min={r.inicio || minimo}
+                  max={maximo}
+                  value={r.fin}
+                  onChange={cambiar(i, 'fin')}
+                />
+              </Field>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
       <p className="text-[11px] text-gray-500">{`Ciclo: ${fechaCorta(minimo)} — ${fechaCorta(maximo)}.`}</p>
     </ModalFormulario>
   );
 }
 
-// Resumen editable de las fechas de las dos entregas del ciclo elegido.
+// Número y fechas de las entregas del ciclo elegido, editables por nivel.
 export default function FechasEntregas({
-  ciclo, rangos, entregaActual, onCambio, onError,
+  ciclo, rangos, hoy, onCambio,
 }) {
-  const [editando, setEditando] = useState(false);
-  const [restableciendo, setRestableciendo] = useState(false);
+  const [editando, setEditando] = useState(null);
   if (!ciclo) return null;
-  const personalizadas = ENTREGAS.some((e) => rangoEntrega(ciclo, e, rangos)?.personalizada);
-
-  async function restablecer() {
-    setRestableciendo(true);
-    try {
-      await restablecerRangosEntregas(ciclo.id);
-      await onCambio('Las entregas vuelven a cubrir cada mitad del ciclo.');
-    } catch (e) {
-      onError(e);
-    } finally {
-      setRestableciendo(false);
-    }
-  }
 
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-card p-4">
-      <div className="flex items-center gap-2">
-        <CalendarRange size={15} className="text-brand-soft" />
-        <div>
-          <p className="font-display text-xs font-semibold text-white">{`Fechas de las entregas · ${nombreCiclo(ciclo)}`}</p>
-          <p className="text-[10px] text-gray-500">
-            {personalizadas ? 'Definidas por la administración' : 'Por defecto: cada entrega cubre la mitad del ciclo'}
-          </p>
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {ENTREGAS.map((e) => {
-          const r = rangoEntrega(ciclo, e, rangos);
-          return (
-            <span
-              key={e}
-              className={`rounded-lg border px-3 py-1.5 text-[11px] ${e === entregaActual ? 'border-brand/50 bg-brand/10 text-white' : 'border-line text-gray-300'}`}
-            >
-              <span className="font-semibold">{nombreEntrega(e)}</span>
-              {` · ${fechaCorta(r.inicio)} — ${fechaCorta(r.fin)}`}
-              {e === entregaActual && <span className="ml-1 text-brand-soft">(actual)</span>}
-            </span>
-          );
-        })}
-      </div>
-      <div className="ml-auto flex items-center gap-2">
-        {personalizadas && (
-          <Boton variante="secundario" onClick={restablecer} deshabilitado={restableciendo}>
-            <RotateCcw size={12} />Usar mitades del ciclo
-          </Boton>
-        )}
-        <Boton onClick={() => setEditando(true)}><Pencil size={12} />Editar fechas</Boton>
-      </div>
+    <div className="divide-y divide-line rounded-xl border border-line bg-card px-4">
+      {NIVELES.map((nivel) => {
+        const entregas = entregasDe(ciclo, nivel.id, rangos);
+        const actual = entregaDeFecha(entregas, hoy);
+        return (
+          <div key={nivel.id} className="flex flex-wrap items-center gap-3 py-4">
+            <div className="flex w-52 items-center gap-2">
+              <CalendarRange size={15} className="flex-shrink-0 text-brand-soft" />
+              <div>
+                <p className="font-display text-xs font-semibold text-white">{`${nivel.nombre} · ${entregas.length} entrega(s)`}</p>
+                <p className="text-[10px] text-gray-500">
+                  {`${nombreCiclo(ciclo)} · ${entregas[0]?.personalizada ? 'definidas por la administración' : 'valores iniciales'}`}
+                </p>
+              </div>
+            </div>
+            <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+              {entregas.map((e) => (
+                <span
+                  key={e.entrega}
+                  className={`rounded-lg border px-3 py-1.5 text-[11px] ${e.entrega === actual ? 'border-brand/50 bg-brand/10 text-white' : 'border-line text-gray-300'}`}
+                >
+                  <span className="font-semibold">{nombreEntrega(e.entrega)}</span>
+                  {` · ${fechaCorta(e.inicio)} — ${fechaCorta(e.fin)}`}
+                  {e.entrega === actual && <span className="ml-1 text-brand-soft">(actual)</span>}
+                </span>
+              ))}
+            </div>
+            <Boton onClick={() => setEditando({ nivel, entregas })} className="ml-auto"><Pencil size={12} />Editar entregas</Boton>
+          </div>
+        );
+      })}
       {editando && (
-        <EditorFechas
+        <EditorEntregas
           ciclo={ciclo}
-          rangos={rangos}
-          onClose={() => setEditando(false)}
-          onGuardado={async (mensaje) => { setEditando(false); await onCambio(mensaje); }}
+          nivel={editando.nivel}
+          entregas={editando.entregas}
+          onClose={() => setEditando(null)}
+          onGuardado={async (mensaje) => { setEditando(null); await onCambio(mensaje); }}
         />
       )}
     </div>

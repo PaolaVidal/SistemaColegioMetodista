@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Policies\Api\ResourcePolicy;
 use App\Services\ContextoAuditoriaService;
 use App\Services\RendimientoNotificacionService;
+use App\Support\Recuperacion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -20,7 +21,7 @@ class CalificacionController extends Controller
         $this->obtenerAsignacion($asignacion);
 
         $evaluaciones = $politica->consulta(request()->user(), 'evaluaciones')
-            ->where('id_asignacion_curso', $asignacion)->orderBy('periodo')->orderBy('id')->get();
+            ->where('id_asignacion_curso', $asignacion)->orderBy('periodo')->orderBy('bloque')->orderBy('id')->get();
         if (in_array($politica->rol(request()->user()), ['estudiante', 'responsable'], true)) {
             $evaluaciones->transform(function ($evaluacion) {
                 unset($evaluacion->ponderacion);
@@ -74,6 +75,7 @@ class CalificacionController extends Controller
                     'calificaciones' => 'Todas las matrículas deben pertenecer a la sección y ciclo de la evaluación.',
                 ]);
             }
+            Recuperacion::validarNotas($datos, $matriculas);
 
             foreach ($data['calificaciones'] as $calificacion) {
                 DB::table('calificaciones')->updateOrInsert(

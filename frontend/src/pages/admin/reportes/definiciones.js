@@ -6,9 +6,10 @@ import cargarCalificaciones from '../../../services/calificaciones';
 import { cargarEstudiantes } from '../../../services/estudiantes';
 import { cargarMatriculas } from '../../../services/matriculas';
 import { cargarFinanzas } from '../../../services/pagos';
+import { obtenerTodos } from '../../../services/recursos';
 import { dinero, fechaCorta, nombreCompleto } from '../../../utils/formato';
 import {
-  NIVELES_NOTA, NOTA_MINIMA, PERIODOS, formatoNota, nivelNota, promedio,
+  NIVELES_NOTA, NOTA_MINIMA, PERIODOS, PERIODOS_POR_DEFECTO, formatoNota, nivelNota, nombrePeriodo, promedio,
 } from '../../../utils/notas';
 
 // Cada reporte declara sus filtros y una función `generar` que devuelve KPIs, gráfico y tabla.
@@ -29,6 +30,28 @@ const filtroGrado = { id: 'grado', etiqueta: 'Grado', opciones: opcionesGrado };
 const filtroSeccion = { id: 'seccion', etiqueta: 'Sección', opciones: opcionesSeccion };
 const filtroPeriodo = { id: 'periodo', etiqueta: 'Período', opciones: opcionesPeriodo };
 const TODA_LA_SECCION = 'todos';
+
+// Períodos configurados para el grado en el ciclo (3 si no se configuró). Sin ciclo elegido se toma
+// el mayor de los ciclos del grado, para no ocultar períodos con notas.
+function periodosDelGrado(periodosGrado, ciclos, idCiclo, idGrado) {
+  const idsCiclo = idCiclo ? [String(idCiclo)] : ciclos.map((c) => String(c.id));
+  return Math.max(...idsCiclo.map((id) => Number(periodosGrado
+    .find((p) => String(p.id_ciclo) === id && String(p.id_grado) === String(idGrado))?.cantidad_periodos
+    || PERIODOS_POR_DEFECTO)));
+}
+
+// En las boletas el período depende del grado elegido: solo se ofrecen los que tiene ese grado.
+const filtroPeriodoBoleta = {
+  id: 'periodo',
+  etiqueta: 'Período',
+  vacio: 'Todos los períodos del grado',
+  dependeDe: ['ciclo', 'grado'],
+  opciones: (c, f = {}) => {
+    if (!f.grado) return [];
+    const total = periodosDelGrado(c.periodosGrado, c.ciclos, f.ciclo, f.grado);
+    return Array.from({ length: total }, (_, i) => [String(i + 1), nombrePeriodo(i + 1)]);
+  },
+};
 
 // Estudiantes matriculados en el ciclo, grado y sección elegidos.
 const filtroEstudianteBoleta = {
@@ -179,6 +202,7 @@ function construirBoleta(lista, periodos, ciclo) {
     estudiante: lista[0].estudiante,
     grado: lista[0].grado,
     seccion: lista[0].seccion,
+    idCiclo: ciclo?.id || lista[0].idCiclo,
     ciclo: ciclo ? `Año escolar ${String(ciclo.fecha_inicio).slice(0, 4)}` : '',
     periodos,
     filas,
@@ -186,16 +210,21 @@ function construirBoleta(lista, periodos, ciclo) {
   };
 }
 
-function reporteBoletasIndividuales(f, promedios, ciclos) {
-  const periodos = f.periodo ? [f.periodo] : Object.keys(PERIODOS);
+function reporteBoletasIndividuales(f, promedios, ciclos, totalPeriodos) {
+  const periodos = f.periodo ? [f.periodo] : Array.from({ length: totalPeriodos }, (_, i) => String(i + 1));
   const porEstudiante = promedios
     .filter((p) => f.estudiante === TODA_LA_SECCION || String(p.estudiante?.id) === f.estudiante)
     .reduce((acc, p) => ({ ...acc, [p.estudiante?.id]: [...(acc[p.estudiante?.id] || []), p] }), {});
   const ciclo = ciclos.find((c) => String(c.id) === f.ciclo);
   const boletas = Object.values(porEstudiante).map((lista) => construirBoleta(lista, periodos, ciclo))
     .sort((a, b) => nombreCompleto(a.estudiante).localeCompare(nombreCompleto(b.estudiante)));
+  const primera = boletas[0];
   return {
     boletas,
+    // Con "toda la sección" se ofrece además un solo Word con las libretas de todos los estudiantes.
+    libretaSeccion: f.estudiante === TODA_LA_SECCION && primera ? {
+      ciclo: f.ciclo, grado: f.grado, seccion: f.seccion, nombre: `Libretas ${primera.grado} ${primera.seccion}`,
+    } : null,
     kpis: [],
     grafico: null,
     columnas: ['Estudiante', 'NIE', 'Asignatura', ...periodos.map((p) => PERIODOS[p]), 'Promedio'],
@@ -209,7 +238,10 @@ async function reporteBoletas(f) {
   const datos = await cargarCalificaciones();
   const promedios = datos.promedios.filter((p) => p.promedio !== null && coincide(p.idCiclo, f.ciclo)
     && coincide(p.idGrado, f.grado) && coincide(p.seccion, f.seccion) && coincide(p.periodo, f.periodo));
-  if (f.estudiante) return reporteBoletasIndividuales(f, promedios, datos.ciclos);
+  if (f.estudiante) {
+    const total = periodosDelGrado(await obtenerTodos('periodos-grado'), datos.ciclos, f.ciclo, f.grado);
+    return reporteBoletasIndividuales(f, promedios, datos.ciclos, total);
+  }
   const asignaturas = [...new Set(promedios.map((p) => p.asignatura))].sort();
   const estudiantes = Object.values(promedios.reduce((acc, p) => ({
     ...acc, [p.estudiante?.id]: [...(acc[p.estudiante?.id] || []), p],
@@ -375,7 +407,7 @@ const REPORTES = [
     icono: FileText,
     filtros: [
       filtroCiclo, { ...filtroGrado, requerido: true }, { ...filtroSeccion, requerido: true },
-      filtroEstudianteBoleta, filtroPeriodo,
+      filtroEstudianteBoleta, filtroPeriodoBoleta,
     ],
     generar: reporteBoletas,
   },

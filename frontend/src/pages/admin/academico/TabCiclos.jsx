@@ -120,6 +120,7 @@ export default function TabCiclos({ datos, onCambio, onError }) {
                   <BotonIcono
                     icono={PlayCircle}
                     etiqueta="Activar como ciclo actual"
+                    texto="Activar"
                     color="#10B981"
                     deshabilitado={procesando}
                     onClick={() => ejecutar(() => activarCiclo(c.id, datos.ciclos), `${nombreCiclo(c)} es ahora el ciclo activo.`)}

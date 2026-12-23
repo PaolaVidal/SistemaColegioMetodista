@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\AsistenteController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\PerfilController;
 use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +23,12 @@ Route::post('auth/sesion', [AuthController::class, 'sesion'])->middleware('throt
 Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () {
     Route::get('auth/me', [AuthController::class, 'me']);
     Route::post('auth/logout', [AuthController::class, 'logout']);
+
+    Route::get('perfil', [PerfilController::class, 'show']);
+    Route::put('perfil/contrasena', [PerfilController::class, 'cambiarContrasena'])->middleware('throttle:5,1,contrasena');
+
+    Route::get('asistente/estado', [AsistenteController::class, 'estado']);
+    Route::post('asistente/chat', [AsistenteController::class, 'chat'])->middleware('throttle:asistente');
 
     require __DIR__.'/api/catalogos.php';
     require __DIR__.'/api/personas.php';

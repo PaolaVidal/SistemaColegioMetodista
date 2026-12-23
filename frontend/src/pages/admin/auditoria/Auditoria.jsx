@@ -3,12 +3,15 @@ import {
   Database, Edit3, Eye, Filter, Lock, PlusCircle, RotateCcw, Shield, Table2, Trash2, User,
 } from 'lucide-react';
 import Alerta from '../../../components/ui/Alerta';
+import BotonIcono from '../../../components/ui/BotonIcono';
 import Cargando from '../../../components/ui/Cargando';
 import Drawer from '../../../components/ui/Drawer';
 import Paginacion from '../../../components/ui/Paginacion';
 import Pill from '../../../components/ui/Pill';
 import SelectFiltro from '../../../components/ui/SelectFiltro';
 import StatCard from '../../../components/ui/StatCard';
+import ThOrden from '../../../components/ui/ThOrden';
+import useOrden from '../../../hooks/useOrden';
 import { mensajeError } from '../../../services/api';
 import {
   ACCIONES, cargarPaginaAuditoria, diferencias, resumenAuditoria,
@@ -42,7 +45,12 @@ function filtrosConsulta(filtros) {
 }
 
 function DetalleAuditoria({ registro, onClose }) {
-  const cambios = diferencias(registro);
+  const tabla = useOrden();
+  const cambios = tabla.ordenar(diferencias(registro), {
+    Campo: (c) => c.campo,
+    Antes: (c) => mostrar(c.anterior),
+    Después: (c) => mostrar(c.nuevo),
+  });
   const { color, icono: Icono } = ESTILO_ACCION[registro.accion] || ESTILO_ACCION.Actualizar;
   return (
     <Drawer
@@ -79,7 +87,7 @@ function DetalleAuditoria({ registro, onClose }) {
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-line">
-                {['Campo', 'Antes', 'Después'].map((h) => <th key={h} className="px-4 py-2 text-left font-semibold text-gray-400">{h}</th>)}
+                {['Campo', 'Antes', 'Después'].map((h) => <ThOrden key={h} columna={h} tabla={tabla} className="px-4 py-2 text-left font-semibold text-gray-400" />)}
               </tr>
             </thead>
             <tbody>
@@ -102,6 +110,16 @@ function DetalleAuditoria({ registro, onClose }) {
   );
 }
 
+// La bitácora se pagina en el servidor, así que también se ordena allí: título → criterio de la API.
+const ORDEN_SERVIDOR = {
+  'Fecha y hora': 'fecha_creacion',
+  Usuario: 'usuario',
+  Acción: 'accion',
+  Módulo: 'nombre_tabla',
+  Registro: 'id_registro',
+  Origen: 'origen',
+};
+
 const FILTROS_VACIOS = {
   accion: '', origen: '', id_usuario: '', nombre_tabla: '',
 };
@@ -109,18 +127,23 @@ const FILTROS_VACIOS = {
 export default function Auditoria() {
   const [filtros, setFiltros] = useState(FILTROS_VACIOS);
   const [pagina, setPagina] = useState(1);
+  const tabla = useOrden(() => setPagina(1));
   const [datos, setDatos] = useState(null);
   const [resumen, setResumen] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [detalle, setDetalle] = useState(null);
 
+  const { columna, direccion } = tabla.orden || {};
+
   useEffect(() => {
     let vigente = true;
     setCargando(true);
     const consulta = filtrosConsulta(filtros);
     Promise.all([
-      cargarPaginaAuditoria({ pagina, porPagina: POR_PAGINA, filtros: consulta }),
+      cargarPaginaAuditoria({
+        pagina, porPagina: POR_PAGINA, filtros: consulta, orden: ORDEN_SERVIDOR[columna], direccion,
+      }),
       resumenAuditoria(consulta),
     ])
       .then(([pag, res]) => {
@@ -132,7 +155,7 @@ export default function Auditoria() {
       .catch((e) => { if (vigente) setError(mensajeError(e, 'No se pudo cargar la auditoría.')); })
       .finally(() => { if (vigente) setCargando(false); });
     return () => { vigente = false; };
-  }, [filtros, pagina]);
+  }, [filtros, pagina, columna, direccion]);
 
   if (!datos) return error ? <Alerta>{error}</Alerta> : <Cargando texto="Cargando auditoría..." />;
 
@@ -206,7 +229,7 @@ export default function Auditoria() {
             <thead>
               <tr className="border-b border-line bg-base">
                 {['Fecha y hora', 'Usuario', 'Acción', 'Módulo', 'Registro', 'Cambios', 'Origen', ''].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400">{h}</th>
+                  <ThOrden key={h} columna={h} tabla={tabla} fija={!ORDEN_SERVIDOR[h]} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />
                 ))}
               </tr>
             </thead>
@@ -234,15 +257,12 @@ export default function Auditoria() {
                       <span className="rounded bg-line px-2 py-0.5 text-[10px] whitespace-nowrap text-gray-400">{ORIGENES[r.origen] || r.origen}</span>
                     </td>
                     <td className="px-4 py-3">
-                      <button
-                        type="button"
+                      <BotonIcono
+                        icono={Eye}
+                        etiqueta={`Ver detalle del evento ${r.id}`}
+                        color="#e58fa8"
                         onClick={() => setDetalle(r)}
-                        aria-label={`Ver detalle del evento ${r.id}`}
-                        title="Ver detalle"
-                        className="rounded-lg p-1.5 text-gray-500 opacity-70 transition-all group-hover:opacity-100 hover:bg-brand/10 hover:text-brand-soft"
-                      >
-                        <Eye size={13} />
-                      </button>
+                      />
                     </td>
                   </tr>
                 );

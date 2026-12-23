@@ -35,6 +35,14 @@ return [
         'payment_webhook_url' => env('N8N_PAYMENT_WEBHOOK_URL'),
         'academic_webhook_url' => env('N8N_ACADEMIC_WEBHOOK_URL'),
         'overdue_webhook_url' => env('N8N_OVERDUE_WEBHOOK_URL'),
+        'account_webhook_url' => env('N8N_ACCOUNT_WEBHOOK_URL'),
+    ],
+
+    // Modelo local del asistente virtual (servicio "ollama" de docker-compose).
+    'ollama' => [
+        'url' => env('OLLAMA_URL', 'http://ollama:11434'),
+        'model' => env('OLLAMA_MODEL', 'qwen2.5:3b'),
+        'timeout' => (int) env('OLLAMA_TIMEOUT', 180),
     ],
 
 ];

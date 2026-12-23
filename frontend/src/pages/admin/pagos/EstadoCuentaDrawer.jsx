@@ -1,14 +1,25 @@
 import Drawer from '../../../components/ui/Drawer';
 import Pill from '../../../components/ui/Pill';
+import ThOrden from '../../../components/ui/ThOrden';
+import useOrden from '../../../hooks/useOrden';
 import {
   dinero, fechaCorta, iniciales, nombreCompleto,
 } from '../../../utils/formato';
 import { ESTADOS_CUENTA, iconoConcepto } from './estados';
 
+// Valor por el que se ordena cada columna de la tabla.
+const VALORES = {
+  Concepto: (c) => c.concepto,
+  Vence: (c) => c.fecha_vencimiento,
+  Saldo: (c) => c.saldo,
+  Estado: (c) => ESTADOS_CUENTA[c.estadoVisible].etiqueta,
+};
+
 // Historial financiero de un estudiante: resumen, cuentas y pagos recibidos.
 export default function EstadoCuentaDrawer({
   estudiante, cuentas, pagos, onClose, onRegistrarPago,
 }) {
+  const tabla = useOrden();
   const total = cuentas.reduce((s, c) => s + c.total, 0);
   const pagado = cuentas.reduce((s, c) => s + c.abonado, 0);
   const pendiente = cuentas.filter((c) => c.estado === 'pendiente').reduce((s, c) => s + c.saldo, 0);
@@ -55,7 +66,7 @@ export default function EstadoCuentaDrawer({
         <thead>
           <tr className="border-b border-line bg-card">
             {['Concepto', 'Vence', 'Saldo', 'Estado', ''].map((h) => (
-              <th key={h} className="px-4 py-2.5 text-left font-display font-semibold text-gray-400">{h}</th>
+              <ThOrden key={h} columna={h} tabla={tabla} className="px-4 py-2.5 text-left font-display font-semibold text-gray-400" />
             ))}
           </tr>
         </thead>
@@ -63,7 +74,7 @@ export default function EstadoCuentaDrawer({
           {ordenadas.length === 0 && (
             <tr><td colSpan={5} className="px-4 py-6 text-center text-gray-500">Sin cuentas registradas</td></tr>
           )}
-          {ordenadas.map((c) => {
+          {tabla.ordenar(ordenadas, VALORES).map((c) => {
             const Icono = iconoConcepto(c.concepto);
             const estado = ESTADOS_CUENTA[c.estadoVisible];
             return (

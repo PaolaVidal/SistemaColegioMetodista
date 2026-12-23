@@ -8,10 +8,12 @@ use App\Http\Controllers\Api\Academico\EntregaPlanificacionController;
 use App\Http\Controllers\Api\Academico\EvaluacionController;
 use App\Http\Controllers\Api\Academico\GradoEncargadoController;
 use App\Http\Controllers\Api\Academico\HorarioController;
+use App\Http\Controllers\Api\Academico\LibretaController;
 use App\Http\Controllers\Api\Academico\MatriculaController;
 use App\Http\Controllers\Api\Academico\PeriodoGradoController;
 use App\Http\Controllers\Api\Academico\PlanificacionController;
 use App\Http\Controllers\Api\Academico\PortalEstudianteController;
+use App\Http\Controllers\Api\Academico\RelevoDocenteController;
 use App\Http\Controllers\Api\Academico\SeccionController;
 use App\Http\Controllers\Api\Academico\TareaController;
 use App\Http\Controllers\Api\AsistenciaController;
@@ -23,6 +25,9 @@ Route::apiResource('secciones', SeccionController::class)->parameters(['seccione
 Route::apiResource('matriculas', MatriculaController::class)->parameters(['matriculas' => 'registro'])->middleware('permiso:matriculas');
 Route::apiResource('asignaciones-cursos', AsignacionCursoController::class)
     ->parameters(['asignaciones-cursos' => 'registro'])->middleware('permiso:asignaciones_cursos');
+// Cambio de docente en clases y grados; solo el administrador (se verifica en el controlador).
+Route::get('docentes/{docente}/relevo', [RelevoDocenteController::class, 'show'])->whereNumber('docente');
+Route::post('docentes/{docente}/relevo', [RelevoDocenteController::class, 'store'])->whereNumber('docente');
 Route::apiResource('horarios', HorarioController::class)->parameters(['horarios' => 'registro'])->middleware('permiso:horarios');
 Route::apiResource('evaluaciones', EvaluacionController::class)->parameters(['evaluaciones' => 'registro'])->middleware('permiso:evaluaciones');
 Route::apiResource('calificaciones', CalificacionRegistroController::class)
@@ -52,10 +57,9 @@ Route::post('planificaciones/{registro}', [PlanificacionController::class, 'upda
 Route::delete('planificaciones/{registro}', [PlanificacionController::class, 'destroy'])->middleware('permiso:planificaciones');
 Route::get('planificaciones/{registro}/archivo', [PlanificacionController::class, 'descargar'])->middleware('permiso:planificaciones');
 
-// Fechas de las dos entregas de planificaciones por ciclo (lectura para el personal; edición del administrador).
+// Número y fechas de las entregas de planificaciones por ciclo y nivel (lectura para el personal; edición del administrador).
 Route::get('entregas-planificacion', [EntregaPlanificacionController::class, 'index']);
 Route::put('entregas-planificacion/{ciclo}', [EntregaPlanificacionController::class, 'update'])->whereNumber('ciclo');
-Route::delete('entregas-planificacion/{ciclo}', [EntregaPlanificacionController::class, 'destroy'])->whereNumber('ciclo');
 
 // Portal del estudiante: solo lectura de sus propios datos; la autorización se hace dentro del controlador.
 Route::get('estudiante/portal', [PortalEstudianteController::class, 'index']);
@@ -65,3 +69,7 @@ Route::get('encargado/hijos/{estudiante}/portal', [PortalEstudianteController::c
 
 // Solo lectura para el docente encargado; la autorización se hace dentro del controlador.
 Route::get('docente/grados-a-cargo', [GradoEncargadoController::class, 'index']);
+
+// Libretas de calificaciones en Word (plantilla oficial): de un estudiante o de toda una sección.
+Route::get('reportes/libreta/{estudiante}', [LibretaController::class, 'descargar'])->whereNumber('estudiante');
+Route::get('reportes/libretas', [LibretaController::class, 'seccion']);

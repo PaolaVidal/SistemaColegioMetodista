@@ -222,7 +222,7 @@ export default function DashboardDocente() {
                 <div key={r.llave} className="flex items-center gap-3 border-b border-line py-2.5 last:border-b-0">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-display text-xs font-semibold text-white">{nombreCompleto(r.estudiante)}</p>
-                    <p className="truncate text-[11px] text-gray-500">{`${r.clase.etiqueta} · ${nombrePeriodo(r.periodo, r.clase.periodos)}`}</p>
+                    <p className="truncate text-[11px] text-gray-500">{`${r.clase.etiqueta} · ${nombrePeriodo(r.periodo)}`}</p>
                   </div>
                   <p className="font-display text-sm font-bold" style={{ color: colorNota(r.promedio) }}>{formatoNota(r.promedio)}</p>
                 </div>

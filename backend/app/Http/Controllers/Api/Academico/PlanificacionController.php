@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Academico;
 
 use App\Http\Controllers\Controller;
 use App\Policies\Api\ResourcePolicy;
+use App\Services\RelevoDocenteService;
 use App\Support\EntregasPlanificacion;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -68,7 +69,7 @@ class PlanificacionController extends Controller
                     'fecha_subida' => now(),
                 ]);
 
-                // Las fechas son las de la mitad del ciclo que corresponde a la entrega.
+                // Las fechas son las de la entrega en el nivel de cada clase.
                 return array_map(fn ($clase) => DB::table(self::TABLA)->insertGetId($campos + $this->fechas($clase, $entrega) + [
                     'id_asignacion_curso' => $clase,
                     'id_documento_docente' => $documento,
@@ -92,11 +93,17 @@ class PlanificacionController extends Controller
         $datos = $this->validar($request, false);
         $politica->autorizarDestino($request->user(), self::TABLA, array_merge((array) $actual, $datos));
 
+        if ($request->hasFile('archivo')) {
+            $this->conservarHeredada($request, $registro);
+        }
+
         $clase = (int) ($datos['id_asignacion_curso'] ?? $actual->id_asignacion_curso);
         $entrega = (int) ($datos['entrega'] ?? $actual->entrega);
 
-        // El documento pertenece al docente de la clase (puede cambiar si el administrador la reasigna).
-        $docente = $this->docenteDeClase($clase);
+        // El documento conserva a su autor aunque la clase cambie de docente; solo cambia si la planificación
+        // se mueve a otra clase o se sube un archivo nuevo.
+        $docente = $clase !== (int) $actual->id_asignacion_curso || $request->hasFile('archivo')
+            ? $this->docenteDeClase($clase) : (int) $actual->id_docente_documento;
         $compartido = $this->usosDocumento((int) $actual->id_documento_docente) > 1;
         if ($compartido && ! $request->hasFile('archivo') && $docente !== (int) $actual->id_docente_documento) {
             throw ValidationException::withMessages([
@@ -148,6 +155,7 @@ class PlanificacionController extends Controller
     {
         app(ResourcePolicy::class)->autorizar($request->user(), self::TABLA, 'D');
         $actual = $this->buscarVisible($request, $registro);
+        $this->conservarHeredada($request, $registro);
         $sinUso = DB::transaction(function () use ($registro, $actual) {
             DB::table(self::TABLA)->where('id', $registro)->delete();
             if ($this->usosDocumento((int) $actual->id_documento_docente) > 0) {
@@ -175,6 +183,14 @@ class PlanificacionController extends Controller
         ]);
     }
 
+    // El docente que recibe una clase no borra ni reemplaza los documentos de quien la impartió antes.
+    private function conservarHeredada(Request $request, int $registro): void
+    {
+        abort_if(app(ResourcePolicy::class)->rol($request->user()) === 'docente'
+            && app(RelevoDocenteService::class)->esHeredado(self::TABLA, $registro), 403,
+            'La planificación es del docente anterior de esta clase y debe conservarse. Puede subir una nueva.');
+    }
+
     private function validar(Request $request, bool $creacion): array
     {
         $requerido = $creacion ? 'required' : 'sometimes';
@@ -187,8 +203,8 @@ class PlanificacionController extends Controller
         return $request->validate($clase + [
             'titulo' => [$requerido, 'string', 'max:150'],
             'descripcion' => ['sometimes', 'nullable', 'string', 'max:2000'],
-            // Dos entregas por ciclo; las fechas no se envían, se calculan de la mitad del ciclo.
-            'entrega' => [$requerido, 'integer', 'in:'.implode(',', EntregasPlanificacion::ENTREGAS)],
+            // Las fechas no se envían: son las de la entrega. Que la entrega exista en la clase se valida en fechas().
+            'entrega' => [$requerido, 'integer', 'min:1'],
             'archivo' => [$creacion ? 'required' : 'sometimes', 'file', 'mimes:'.self::EXTENSIONES, 'max:'.self::MAXIMO_KB],
         ], [
             'clases.required' => 'Seleccione al menos una clase.',
@@ -197,7 +213,6 @@ class PlanificacionController extends Controller
             'archivo.max' => 'El archivo no puede superar 10 MB.',
             'archivo.uploaded' => 'No se pudo subir el archivo; verifique que no supere 10 MB.',
             'entrega.required' => 'Indique a qué entrega corresponde la planificación.',
-            'entrega.in' => 'La entrega debe ser la 1.ª o la 2.ª.',
         ]);
     }
 
@@ -220,7 +235,13 @@ class PlanificacionController extends Controller
 
     private function fechas(int $clase, int $entrega): array
     {
-        [$inicio, $fin] = EntregasPlanificacion::rangoDeClase($clase, $entrega);
+        $entregas = EntregasPlanificacion::deClase($clase);
+        if (! isset($entregas[$entrega])) {
+            throw ValidationException::withMessages([
+                'entrega' => 'El grado de la clase tiene '.count($entregas).' entrega(s); elija una de ellas.',
+            ]);
+        }
+        [$inicio, $fin] = $entregas[$entrega];
 
         return ['fecha_inicio' => $inicio, 'fecha_fin' => $fin];
     }

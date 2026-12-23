@@ -1,9 +1,15 @@
 import {
   Bar, BarChart, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
+import { useState } from 'react';
 import {
-  Download, GraduationCap, Printer, RefreshCw,
+  Download, FileDown, GraduationCap, LoaderCircle, Printer, RefreshCw,
 } from 'lucide-react';
+import ThOrden from '../../../components/ui/ThOrden';
+import useOrden from '../../../hooks/useOrden';
+import { claveCelda, valoresDeCeldas } from '../../../utils/orden';
+import { mensajeError } from '../../../services/api';
+import { descargarLibretasSeccion } from '../../../services/calificaciones';
 import BoletaEstudiante from './BoletaEstudiante';
 
 const COLORES = ['#c2416b', '#10B981', '#8B5CF6', '#F59E0B', '#60A5FA', '#EC4899', '#F87171', '#34D399'];
@@ -45,11 +51,49 @@ function Grafico({ grafico, color }) {
   );
 }
 
+// Un solo documento de Word con las libretas de todos los estudiantes de la sección.
+function BotonLibretasSeccion({ libreta }) {
+  const [descargando, setDescargando] = useState(false);
+  const [error, setError] = useState('');
+
+  async function descargar() {
+    setDescargando(true);
+    setError('');
+    try {
+      await descargarLibretasSeccion(libreta);
+    } catch (e) {
+      setError(mensajeError(e, 'No se pudieron generar las libretas.'));
+    } finally {
+      setDescargando(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <button
+        type="button"
+        onClick={descargar}
+        disabled={descargando}
+        title="Un solo documento de Word con la libreta de cada estudiante de la sección"
+        className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-medium text-gray-300 hover:text-white
+          disabled:opacity-50"
+      >
+        {descargando ? <LoaderCircle size={12} className="animate-spin" /> : <FileDown size={12} />}
+        {descargando ? 'Generando libretas...' : 'Libretas de la sección (Word)'}
+      </button>
+      {error && <p className="text-[10px] text-[#EF4444]">{error}</p>}
+    </div>
+  );
+}
+
 // Vista previa imprimible del reporte generado.
 export default function VistaReporte({
   definicion, resultado, filtrosTexto, generado, onNuevo, onCsv,
 }) {
   const Icono = definicion.icono;
+  const tabla = useOrden();
+  // La impresión y el CSV salen en el mismo orden que se ve en pantalla.
+  const filas = tabla.ordenar(resultado.filas, valoresDeCeldas(resultado.columnas));
   return (
     <div className="flex h-full flex-col">
       <div className="no-imprimir flex flex-shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line px-7 py-4">
@@ -62,7 +106,8 @@ export default function VistaReporte({
             <p className="text-[11px] text-gray-500">{`Generado: ${generado}`}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-start gap-2">
+          {resultado.libretaSeccion && <BotonLibretasSeccion libreta={resultado.libretaSeccion} />}
           <button
             type="button"
             onClick={onNuevo}
@@ -79,7 +124,7 @@ export default function VistaReporte({
           </button>
           <button
             type="button"
-            onClick={onCsv}
+            onClick={() => onCsv(filas)}
             className="bg-brand-gradient flex items-center gap-1.5 rounded-lg px-4 py-2 font-display text-xs font-semibold text-white hover:opacity-90"
           >
             <Download size={12} />Descargar CSV
@@ -139,8 +184,15 @@ export default function VistaReporte({
                   <table className="w-full text-xs">
                     <thead className="sticky top-0">
                       <tr className="bg-line">
-                        {resultado.columnas.map((c) => (
-                          <th key={c} className="px-4 py-3 text-left text-[10px] font-semibold tracking-wider whitespace-nowrap text-gray-400 uppercase">{c}</th>
+                        {resultado.columnas.map((c, i) => (
+                          <ThOrden
+                            key={claveCelda(c, i)}
+                            columna={claveCelda(c, i)}
+                            tabla={tabla}
+                            className="px-4 py-3 text-left text-[10px] font-semibold tracking-wider whitespace-nowrap text-gray-400 uppercase"
+                          >
+                            {c}
+                          </ThOrden>
                         ))}
                       </tr>
                     </thead>
@@ -148,7 +200,7 @@ export default function VistaReporte({
                       {resultado.filas.length === 0 && (
                         <tr><td colSpan={resultado.columnas.length} className="px-4 py-10 text-center text-gray-500">Sin datos para los filtros elegidos</td></tr>
                       )}
-                      {resultado.filas.map((fila, i) => (
+                      {filas.map((fila, i) => (
                         // Las filas no tienen identificador propio; el índice es estable en la vista previa.
                         // eslint-disable-next-line react/no-array-index-key
                         <tr key={i} className={i % 2 === 0 ? 'bg-base' : 'bg-panel'}>

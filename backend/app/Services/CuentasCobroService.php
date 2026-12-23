@@ -121,14 +121,43 @@ class CuentasCobroService
         ]);
     }
 
+    /**
+     * Pasa a "vencido" las cuentas pendientes cuya fecha ya pasó y les suma su recargo por mora.
+     * Se ejecuta al consultar las cuentas y cada hora, para no depender de la revisión diaria.
+     * No envía avisos: de eso se encarga mora:revisar.
+     */
+    public function actualizarVencidas(): int
+    {
+        $vencidas = fn () => DB::table('cuentas_por_cobrar')->where('estado', 'pendiente')
+            ->where('saldo_pendiente', '>', 0)->where('fecha_vencimiento', '<', $this->hoy()->toDateString());
+        $total = 0;
+        foreach ($vencidas()->pluck('id') as $id) {
+            $total += DB::transaction(function () use ($vencidas, $id) {
+                // Se repite la condición: otra consulta simultánea pudo actualizarla antes.
+                $cambio = $vencidas()->where('id', $id)->update(['estado' => 'vencido', 'updated_at' => now()]);
+                if ($cambio) {
+                    $this->aplicarMora($id);
+                }
+
+                return $cambio;
+            });
+        }
+
+        return $total;
+    }
+
     // Al vencer una cuenta se le suma una sola vez el recargo por mora de su arancel.
+    // Solo se suma al saldo: recalcularlo alteraría cuentas antiguas con abonos sin registrar.
     public function aplicarMora(int $cuentaId): void
     {
         $cuenta = DB::table('cuentas_por_cobrar as c')->join('aranceles_base as a', 'a.id', '=', 'c.id_arancel')
             ->where('c.id', $cuentaId)->first(['c.monto_mora', 'a.recargo_mora']);
         if ($cuenta && (float) $cuenta->monto_mora <= 0 && (float) $cuenta->recargo_mora > 0) {
-            DB::table('cuentas_por_cobrar')->where('id', $cuentaId)->update(['monto_mora' => $cuenta->recargo_mora]);
-            $this->recalcularSaldo($cuentaId);
+            DB::table('cuentas_por_cobrar')->where('id', $cuentaId)->where('saldo_pendiente', '>', 0)->update([
+                'monto_mora' => $cuenta->recargo_mora,
+                'saldo_pendiente' => DB::raw('saldo_pendiente + '.(float) $cuenta->recargo_mora),
+                'updated_at' => now(),
+            ]);
         }
     }
 

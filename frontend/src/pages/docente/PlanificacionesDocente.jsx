@@ -12,6 +12,8 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Field from '../../components/ui/Field';
 import ModalFormulario from '../../components/ui/ModalFormulario';
 import StatCard from '../../components/ui/StatCard';
+import ThOrden from '../../components/ui/ThOrden';
+import useOrden from '../../hooks/useOrden';
 import { mensajeError } from '../../services/api';
 import {
   EXTENSIONES_PLANIFICACION, MAXIMO_ARCHIVO_MB, cargarContextoDocente, descargarPlanificacion, eliminarPlanificacion,
@@ -19,7 +21,7 @@ import {
 } from '../../services/portalDocente';
 import { fechaCorta } from '../../utils/formato';
 import {
-  ENTREGAS, entregaDeFecha, estadoRango, extension, iconoArchivo, nombreEntrega, rango, rangoEntrega, tamano,
+  NIVELES, entregaDeFecha, entregasDe, estadoRango, extension, iconoArchivo, nivelDeGrado, nombreEntrega, rango, tamano,
 } from '../../utils/planificaciones';
 import {
   GradoSeccion, SelectorCiclo, SelectorClase, Vacio, delCiclo, useCarga,
@@ -102,26 +104,28 @@ function PlanificacionModal({
   // Si el docente solo imparte una materia, o viene elegida una clase, la materia queda preseleccionada.
   const materiaInicial = claseInicial?.asignatura.id ?? (materias.length === 1 ? materias[0].id : '');
   const unicaSeccion = (idMateria) => (seccionesDe(idMateria).length === 1 ? [seccionesDe(idMateria)[0].id] : []);
-  const cicloInicial = ciclos.find((c) => c.id === (claseInicial || clases[0])?.idCiclo);
   const [form, setForm] = useState({
     asignatura: String(materiaInicial),
     clases: claseInicial ? [claseInicial.id] : unicaSeccion(materiaInicial),
     idClase: String(inicial || ''),
     titulo: planificacion.titulo || '',
     descripcion: planificacion.descripcion || '',
-    // Por defecto, la entrega que corresponde a la fecha de hoy.
-    entrega: planificacion.entrega || entregaDeFecha(cicloInicial, hoyISO(), rangos),
+    // null: la entrega que corresponde a la fecha de hoy.
+    entrega: planificacion.entrega || null,
     archivo: null,
   });
   const cambiar = (campo) => (e) => setForm({ ...form, [campo]: e.target.value });
   const secciones = form.asignatura ? seccionesDe(form.asignatura) : [];
-  const claseElegida = clases.find((c) => String(c.id) === form.idClase)
-    || clases.find((c) => form.clases.includes(c.id));
-  const ciclo = ciclos.find((c) => c.id === (claseElegida || claseInicial || clases[0])?.idCiclo);
-
-  function elegirEntrega(entrega) {
-    setForm({ ...form, entrega });
-  }
+  // Las entregas dependen del nivel de las secciones elegidas. Si se mezclan bachillerato y otros grados,
+  // solo se ofrecen las que existen en ambos y cada clase toma las fechas de su nivel.
+  const elegidas = clases
+    .filter((c) => (planificacion.id ? String(c.id) === form.idClase : form.clases.includes(c.id)));
+  const ciclo = ciclos.find((c) => c.id === elegidas[0]?.idCiclo);
+  const porNivel = [...new Set(elegidas.map((c) => nivelDeGrado(c.grado)))]
+    .map((nivel) => entregasDe(ciclo, nivel, rangos))
+    .sort((a, b) => a.length - b.length);
+  const entregas = porNivel[0] || [];
+  const entrega = entregas.some((e) => e.entrega === form.entrega) ? form.entrega : entregaDeFecha(entregas, hoyISO());
 
   // Al cambiar de materia se reinician las secciones (o se elige la única que tenga).
   function elegirMateria(idMateria) {
@@ -148,40 +152,13 @@ function PlanificacionModal({
   return (
     <ModalFormulario
       titulo={planificacion.id ? 'Editar planificación' : 'Nueva planificación'}
-      subtitulo="Se entregan dos por año, en las fechas que define la administración."
+      subtitulo="La administración define cuántas entregas hay y sus fechas."
       textoGuardar={planificacion.id ? 'Guardar cambios' : 'Subir planificación'}
       ancho="max-w-xl"
       validar={validar}
-      onGuardar={() => onGuardar({ ...form, id: planificacion.id })}
+      onGuardar={() => onGuardar({ ...form, entrega, id: planificacion.id })}
       onClose={onClose}
     >
-      <div>
-        <p className="mb-1.5 font-display text-[11px] font-medium text-gray-400">Entrega</p>
-        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Entrega">
-          {ENTREGAS.map((e) => {
-            const r = rangoEntrega(ciclo, e, rangos);
-            const activa = form.entrega === e;
-            return (
-              <button
-                key={e}
-                type="button"
-                role="radio"
-                aria-checked={activa}
-                onClick={() => elegirEntrega(e)}
-                className={`rounded-lg border px-3 py-2.5 text-left transition-colors
-                  ${activa ? 'border-brand bg-brand/10' : 'border-line bg-base hover:border-brand/40'}`}
-              >
-                <p className={`flex items-center gap-1.5 font-display text-xs font-semibold ${activa ? 'text-white' : 'text-gray-300'}`}>
-                  <CalendarRange size={12} className={activa ? 'text-brand-soft' : 'text-gray-500'} />{nombreEntrega(e)}
-                </p>
-                <p className="mt-0.5 text-[10px] text-gray-500">
-                  {r ? `${fechaCorta(r.inicio)} — ${fechaCorta(r.fin)}` : ''}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      </div>
       <Field id="plan-materia" etiqueta="Materia">
         <div className="flex">
           <Desplegable
@@ -228,6 +205,40 @@ function PlanificacionModal({
             seleccion={form.clases}
             onChange={(lista) => setForm({ ...form, clases: lista })}
           />
+        </div>
+      )}
+      {entregas.length > 0 && (
+        <div>
+          <p className="mb-1.5 font-display text-[11px] font-medium text-gray-400">Entrega</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Entrega">
+            {entregas.map((e) => {
+              const activa = entrega === e.entrega;
+              return (
+                <button
+                  key={e.entrega}
+                  type="button"
+                  role="radio"
+                  aria-checked={activa}
+                  onClick={() => setForm({ ...form, entrega: e.entrega })}
+                  className={`rounded-lg border px-3 py-2.5 text-left transition-colors
+                    ${activa ? 'border-brand bg-brand/10' : 'border-line bg-base hover:border-brand/40'}`}
+                >
+                  <p className={`flex items-center gap-1.5 font-display text-xs font-semibold ${activa ? 'text-white' : 'text-gray-300'}`}>
+                    <CalendarRange size={12} className={activa ? 'text-brand-soft' : 'text-gray-500'} />
+                    {nombreEntrega(e.entrega)}
+                  </p>
+                  {porNivel.length === 1 && (
+                    <p className="mt-0.5 text-[10px] text-gray-500">{`${fechaCorta(e.inicio)} — ${fechaCorta(e.fin)}`}</p>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {porNivel.length > 1 && (
+            <p className="mt-1.5 text-[10px] text-gray-500">
+              Eligió secciones de bachillerato y de otros grados: cada una usará las fechas de su nivel.
+            </p>
+          )}
         </div>
       )}
       <Field id="plan-titulo" etiqueta="Título">
@@ -284,6 +295,7 @@ export default function PlanificacionesDocente() {
   const [ciclo, setCiclo] = useState(null);
   const [idClase, setIdClase] = useState('');
   const [buscar, setBuscar] = useState('');
+  const tabla = useOrden();
   const [modal, setModal] = useState(null);
   const [eliminando, setEliminando] = useState(null);
   const [procesando, setProcesando] = useState(false);
@@ -302,10 +314,25 @@ export default function PlanificacionesDocente() {
   const filtradas = delCicloActual
     .filter((p) => !idClase || String(p.id_asignacion_curso) === idClase)
     .filter((p) => !termino || `${p.titulo} ${p.descripcion || ''} ${p.nombre_archivo}`.toLowerCase().includes(termino));
-  // Lo que importa es cubrir las dos entregas del ciclo; no se cuenta clase por clase.
+  const ordenadas = tabla.ordenar(filtradas, {
+    Planificación: (p) => p.titulo,
+    Clase: (p) => {
+      const clase = clasePorId[p.id_asignacion_curso];
+      return clase && [clase.asignatura.nombre, clase.grado, clase.seccion];
+    },
+    Entrega: (p) => [p.entrega, p.fecha_subida],
+    Documento: (p) => p.nombre_archivo,
+  });
+  // Lo que importa es cubrir todas las entregas de cada nivel que imparte; no se cuenta clase por clase.
   const documentos = new Set(delCicloActual.map((p) => p.id_documento_docente)).size;
   const cicloElegido = datos.ciclos.find((c) => String(c.id) === idCiclo) || datos.cicloActivo;
-  const entregaActual = entregaDeFecha(cicloElegido, hoy, datos.rangos);
+  const niveles = NIVELES.filter((n) => clases.some((c) => nivelDeGrado(c.grado) === n.id)).map((n) => {
+    const entregas = entregasDe(cicloElegido, n.id, datos.rangos);
+    const subidas = delCicloActual.filter((p) => nivelDeGrado(clasePorId[p.id_asignacion_curso]?.grado) === n.id);
+    return {
+      ...n, entregas, actual: entregaDeFecha(entregas, hoy), entregadas: new Set(subidas.map((p) => p.entrega)),
+    };
+  });
 
   async function guardar(form) {
     await guardarPlanificacion(form);
@@ -344,24 +371,29 @@ export default function PlanificacionesDocente() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCard icono={FolderOpen} etiqueta="Documentos subidos en el ciclo" valor={documentos} color="#c2416b" />
-        {ENTREGAS.map((e) => {
-          const entregada = delCicloActual.some((p) => p.entrega === e);
-          const r = rangoEntrega(cicloElegido, e, datos.rangos);
-          let detalle = r ? `${fechaCorta(r.inicio)} — ${fechaCorta(r.fin)}` : '';
-          if (e === entregaActual) detalle = `${detalle} · actual`;
-          return (
-            <StatCard
-              key={e}
-              icono={entregada ? CheckCircle : CalendarRange}
-              etiqueta={`${nombreEntrega(e)} · ${detalle}`}
-              valor={entregada ? 'Entregada' : 'Pendiente'}
-              color={entregada ? '#10B981' : '#F59E0B'}
-            />
-          );
-        })}
-      </div>
+      <StatCard icono={FolderOpen} etiqueta="Documentos subidos en el ciclo" valor={documentos} color="#c2416b" />
+      {niveles.map((n) => (
+        <div key={n.id}>
+          <p className="mb-2 font-display text-xs font-semibold text-gray-300">
+            {`${n.nombre} · ${n.entregadas.size} de ${n.entregas.length} entregas`}
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
+            {n.entregas.map((e) => {
+              const entregada = n.entregadas.has(e.entrega);
+              const fechas = `${fechaCorta(e.inicio)} — ${fechaCorta(e.fin)}`;
+              return (
+                <StatCard
+                  key={e.entrega}
+                  icono={entregada ? CheckCircle : CalendarRange}
+                  etiqueta={`${nombreEntrega(e.entrega)} · ${fechas}${e.entrega === n.actual ? ' · actual' : ''}`}
+                  valor={entregada ? 'Entregada' : 'Pendiente'}
+                  color={entregada ? '#10B981' : '#F59E0B'}
+                />
+              );
+            })}
+          </div>
+        </div>
+      ))}
 
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card p-4">
         <Buscador id="buscar-planificacion" placeholder="Buscar por título o archivo..." valor={buscar} onChange={setBuscar} />
@@ -378,7 +410,7 @@ export default function PlanificacionesDocente() {
         <Vacio
           icono={FolderOpen}
           titulo={delCicloActual.length ? 'Ninguna planificación coincide con los filtros' : 'Aún no ha subido planificaciones'}
-          detalle="Se entregan dos por año, en las fechas que define la administración."
+          detalle="La administración define cuántas entregas hay y sus fechas."
         />
       ) : (
         <div className="overflow-hidden rounded-xl border border-line bg-card">
@@ -387,12 +419,12 @@ export default function PlanificacionesDocente() {
               <thead>
                 <tr className="border-b border-line bg-base">
                   {['Planificación', 'Clase', 'Entrega', 'Documento', ''].map((h) => (
-                    <th key={h} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400">{h}</th>
+                    <ThOrden key={h} columna={h} tabla={tabla} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {filtradas.map((p) => {
+                {ordenadas.map((p) => {
                   const clase = clasePorId[p.id_asignacion_curso];
                   const { icono: Icono, color } = iconoArchivo(p.nombre_archivo);
                   const estado = estadoRango(p, hoy);

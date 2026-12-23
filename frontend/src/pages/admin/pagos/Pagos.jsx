@@ -12,6 +12,7 @@ import Buscador from '../../../components/ui/Buscador';
 import Cargando from '../../../components/ui/Cargando';
 import Paginacion, { paginar } from '../../../components/ui/Paginacion';
 import SelectFiltro from '../../../components/ui/SelectFiltro';
+import useOrden from '../../../hooks/useOrden';
 import { mensajeError } from '../../../services/api';
 import { cargarFinanzas } from '../../../services/pagos';
 import { dinero, nombreCompleto } from '../../../utils/formato';
@@ -19,7 +20,9 @@ import ArancelesDescuentos from './aranceles/ArancelesDescuentos';
 import EstadoCuentaDrawer from './EstadoCuentaDrawer';
 import { ESTADOS_CUENTA, PRIORIDAD } from './estados';
 import RegistrarPagoModal from './RegistrarPagoModal';
-import { TablaCuentas, TablaEstados, TablaPagosRecibidos } from './TablasPagos';
+import {
+  TablaCuentas, TablaEstados, TablaPagosRecibidos, VALORES_PAGOS,
+} from './TablasPagos';
 
 const FILAS = 12;
 const FILTROS_VACIOS = {
@@ -64,6 +67,7 @@ export default function Pagos() {
   const [pestana, setPestana] = useState('cuentas');
   const [filtros, setFiltros] = useState(FILTROS_VACIOS);
   const [pagina, setPagina] = useState(1);
+  const tabla = useOrden(() => setPagina(1));
   const [idEstudianteDrawer, setIdEstudianteDrawer] = useState(null);
   const [cuentaAPagar, setCuentaAPagar] = useState(null);
 
@@ -146,7 +150,11 @@ export default function Pagos() {
   const listas = {
     cuentas: cuentasFiltradas, estados: estadosCuenta, pendientes, recibidos: pagosRecibidos,
   };
-  const { pagina: paginaActual, totalPaginas, filas } = paginar(listas[pestana] || [], pagina, FILAS);
+  const { pagina: paginaActual, totalPaginas, filas } = paginar(
+    tabla.ordenar(listas[pestana] || [], VALORES_PAGOS[pestana] || {}),
+    pagina,
+    FILAS,
+  );
   const enAranceles = PESTANAS_ARANCELES.includes(pestana);
 
   function cambiarFiltro(campo, valor) {
@@ -305,13 +313,19 @@ export default function Pagos() {
       <div className="overflow-hidden rounded-xl border border-line bg-card">
         <div className="overflow-x-auto">
           {pestana === 'cuentas' && (
-            <TablaCuentas cuentas={filas} onVer={setIdEstudianteDrawer} onPagar={setCuentaAPagar} />
+            <TablaCuentas cuentas={filas} tabla={tabla} onVer={setIdEstudianteDrawer} onPagar={setCuentaAPagar} />
           )}
-          {pestana === 'estados' && <TablaEstados estados={filas} onVer={setIdEstudianteDrawer} />}
+          {pestana === 'estados' && <TablaEstados estados={filas} tabla={tabla} onVer={setIdEstudianteDrawer} />}
           {pestana === 'pendientes' && (
-            <TablaCuentas cuentas={filas} onVer={setIdEstudianteDrawer} onPagar={setCuentaAPagar} vacio="Sin pagos pendientes" />
+            <TablaCuentas
+              cuentas={filas}
+              tabla={tabla}
+              onVer={setIdEstudianteDrawer}
+              onPagar={setCuentaAPagar}
+              vacio="Sin pagos pendientes"
+            />
           )}
-          {pestana === 'recibidos' && <TablaPagosRecibidos pagos={filas} onVer={setIdEstudianteDrawer} />}
+          {pestana === 'recibidos' && <TablaPagosRecibidos pagos={filas} tabla={tabla} onVer={setIdEstudianteDrawer} />}
         </div>
         <Paginacion
           pagina={paginaActual}

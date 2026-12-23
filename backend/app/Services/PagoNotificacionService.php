@@ -27,6 +27,7 @@ class PagoNotificacionService
             ->where('estudiante_responsable.id_estudiante', $pago->estudiante_id)
             ->where('responsables.activo', true)
             ->where('usuarios.activo', true)
+            ->whereNotNull('usuarios.correo')
             ->select('usuarios.id', 'usuarios.correo')
             ->distinct()
             ->get();

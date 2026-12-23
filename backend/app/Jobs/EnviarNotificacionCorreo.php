@@ -18,7 +18,8 @@ class EnviarNotificacionCorreo implements ShouldQueue
 
     public int $tries = 3;
 
-    public int $timeout = 20;
+    // Mayor que la espera de NotificacionCorreoService: un servidor real tarda más que Mailpit.
+    public int $timeout = 40;
 
     public function __construct(public int $notificacionId, public string $correo, public string $tipo)
     {
@@ -32,10 +33,16 @@ class EnviarNotificacionCorreo implements ShouldQueue
 
     public function handle(NotificacionCorreoService $servicio): void
     {
+        $servicio->enviar($this->notificacionId, $this->correo, $this->url());
+    }
+
+    protected function url(): string
+    {
         $url = match ($this->tipo) {
             'pago_registrado' => config('services.n8n.payment_webhook_url'),
             'bajo_rendimiento' => config('services.n8n.academic_webhook_url'),
             'mora' => config('services.n8n.overdue_webhook_url'),
+            'cuenta_creada' => config('services.n8n.account_webhook_url'),
             default => null,
         };
 
@@ -43,7 +50,7 @@ class EnviarNotificacionCorreo implements ShouldQueue
             throw new \RuntimeException("No hay webhook configurado para {$this->tipo}.");
         }
 
-        $servicio->enviar($this->notificacionId, $this->correo, $url);
+        return $url;
     }
 
     public function failed(Throwable $exception): void

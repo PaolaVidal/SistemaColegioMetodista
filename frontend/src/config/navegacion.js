@@ -1,6 +1,6 @@
 import {
   BarChart2, Bell, BookMarked, BookOpen, Briefcase, Calendar, CalendarClock, ClipboardList, Contact, Megaphone,
-  DollarSign, FileText, FolderOpen, GraduationCap, LayoutDashboard, Layers, Shield, UserCheck, Users,
+  DollarSign, FileText, FolderOpen, GraduationCap, LayoutDashboard, Layers, Shield, ShieldAlert, UserCheck, Users,
 } from 'lucide-react';
 
 // Menú del administrador. Las secciones sin `disponible` muestran la página "en construcción".
@@ -83,6 +83,14 @@ const navegacionAdmin = [
     ruta: '/admin/calificaciones',
     titulo: 'Calificaciones y rendimiento',
     subtitulo: 'Consulta de calificaciones y promedios',
+    disponible: true,
+  },
+  {
+    etiqueta: 'Deméritos',
+    icono: ShieldAlert,
+    ruta: '/admin/demeritos',
+    titulo: 'Deméritos',
+    subtitulo: 'Faltas de conducta registradas a los estudiantes',
     disponible: true,
   },
   {
@@ -238,6 +246,14 @@ export const navegacionDocente = [
     disponible: true,
   },
   {
+    etiqueta: 'Deméritos',
+    icono: ShieldAlert,
+    ruta: '/docente/demeritos',
+    titulo: 'Deméritos',
+    subtitulo: 'Faltas de conducta de los estudiantes de sus secciones',
+    disponible: true,
+  },
+  {
     etiqueta: 'Planificaciones',
     icono: FolderOpen,
     ruta: '/docente/planificaciones',
@@ -314,6 +330,14 @@ export const navegacionEstudiante = [
     disponible: true,
   },
   {
+    etiqueta: 'Deméritos',
+    icono: ShieldAlert,
+    ruta: '/estudiante/demeritos',
+    titulo: 'Deméritos',
+    subtitulo: 'Faltas de conducta registradas por docentes y administración',
+    disponible: true,
+  },
+  {
     etiqueta: 'Estado de cuenta',
     icono: DollarSign,
     ruta: '/estudiante/estado-cuenta',
@@ -338,6 +362,7 @@ const TEXTOS_ENCARGADO = {
   '/estudiante/asistencia': ['Asistencia', 'Registro de asistencia de su hijo en cada clase'],
   '/estudiante/tareas': ['Tareas', 'Tareas asignadas a su hijo y su fecha de entrega'],
   '/estudiante/horario': ['Horario', 'Clases de la semana de su hijo y sus docentes'],
+  '/estudiante/demeritos': ['Deméritos', 'Faltas de conducta de su hijo registradas por el colegio'],
 };
 
 export const navegacionEncargado = navegacionEstudiante.map((item) => {
@@ -351,8 +376,12 @@ export const navegacionEncargado = navegacionEstudiante.map((item) => {
   };
 });
 
+// El perfil no está en el menú: se abre desde el nombre del usuario, abajo a la izquierda.
+const SECCION_PERFIL = { titulo: 'Mi perfil', subtitulo: 'Sus datos y la contraseña de su cuenta' };
+
 // Sección del menú que corresponde a la ruta actual (la raíz del menú solo coincide exactamente).
 export function buscarSeccion(pathname, menu = navegacionAdmin) {
+  if (pathname === `${menu[0].ruta}/perfil`) return SECCION_PERFIL;
   return menu.find((item) => item.ruta === pathname)
     || menu.find((item) => item.ruta !== menu[0].ruta && pathname.startsWith(item.ruta))
     || menu[0];

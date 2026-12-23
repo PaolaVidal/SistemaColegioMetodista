@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 
 class Usuario extends Authenticatable
@@ -41,6 +42,19 @@ class Usuario extends Authenticatable
 
     public function getEmailForPasswordReset(): string
     {
-        return $this->correo;
+        return (string) $this->correo;
+    }
+
+    /** Razón por la que la cuenta no puede usar el sistema, o null si puede ingresar. */
+    public function motivoSinAcceso(): ?string
+    {
+        if (! $this->activo) {
+            return 'Su cuenta de usuario está desactivada. Comuníquese con la administración del colegio para reactivarla.';
+        }
+        $docenteInactivo = DB::table('docente')->where('id_usuario', $this->id)->where('activo', false)->exists();
+
+        return $docenteInactivo
+            ? 'No puede ingresar porque su perfil de docente está inactivo. Comuníquese con la administración del colegio para reactivarlo.'
+            : null;
     }
 }

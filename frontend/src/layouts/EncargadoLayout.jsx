@@ -1,5 +1,5 @@
-import { useNavigate } from 'react-router-dom';
-import { LogOut, Users } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { LogOut, UserRound, Users } from 'lucide-react';
 import { navegacionEncargado } from '../config/navegacion';
 import { ProveedorHijo, SelectorHijo, useHijo } from '../pages/estudiante/contextoHijo';
 import useAuthStore from '../store/authStore';
@@ -19,10 +19,17 @@ function SinHijos() {
           Su cuenta aún no tiene estudiantes vinculados.
           Solicite a secretaría que lo asocie como encargado de sus hijos.
         </p>
+        <Link
+          to="/encargado/perfil"
+          className="mx-auto mt-6 flex w-fit items-center gap-2 rounded-lg border border-line px-4 py-2 font-display text-xs
+            font-semibold text-gray-300 transition-colors hover:bg-line hover:text-white"
+        >
+          <UserRound size={14} /> Mi perfil
+        </Link>
         <button
           type="button"
           onClick={async () => { await cerrarSesion(); navegar('/login', { replace: true }); }}
-          className="mx-auto mt-6 flex items-center gap-2 rounded-lg border border-line px-4 py-2 font-display text-xs
+          className="mx-auto mt-3 flex items-center gap-2 rounded-lg border border-line px-4 py-2 font-display text-xs
             font-semibold text-gray-300 transition-colors hover:bg-line hover:text-white"
         >
           <LogOut size={14} /> Cerrar sesión
@@ -34,7 +41,11 @@ function SinHijos() {
 
 function Panel() {
   const { hijo, idHijo } = useHijo();
-  if (!hijo) return <SinHijos />;
+  const { pathname } = useLocation();
+  // Sin estudiantes vinculados solo puede consultar su perfil.
+  if (!hijo) {
+    return pathname === '/encargado/perfil' ? <AdminLayout menu={navegacionEncargado.slice(0, 1)} /> : <SinHijos />;
+  }
   // Al cambiar de hijo, la página se vuelve a montar con los datos del nuevo estudiante.
   return <AdminLayout menu={navegacionEncargado} cabecera={<SelectorHijo />} claveContenido={idHijo} />;
 }

@@ -4,12 +4,13 @@ namespace App\Http\Controllers\Api\Academico;
 
 use App\Http\Controllers\Controller;
 use App\Policies\Api\ResourcePolicy;
+use App\Services\CuentasCobroService;
 use App\Support\PeriodosAcademicos;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 // Portal del estudiante y de su encargado (solo lectura): en una sola respuesta devuelve las matrículas,
-// clases, horario, evaluaciones, notas, asistencia, tareas publicadas y estado de cuenta de UN estudiante.
+// clases, horario, evaluaciones, notas, asistencia, tareas publicadas, deméritos y estado de cuenta de UN estudiante.
 // El estudiante solo ve sus datos; el encargado, solo los de los hijos vinculados a él
 // (estudiante_responsable). De los docentes solo se expone el nombre.
 class PortalEstudianteController extends Controller
@@ -140,7 +141,7 @@ class PortalEstudianteController extends Controller
 
         $evaluaciones = DB::table('evaluaciones')->whereIn('id_asignacion_curso', $idsClases)
             ->orderBy('periodo')->orderBy('id')
-            ->get(['id', 'id_asignacion_curso', 'nombre', 'ponderacion', 'periodo']);
+            ->get(['id', 'id_asignacion_curso', 'nombre', 'ponderacion', 'periodo', 'bloque']);
 
         $calificaciones = DB::table('calificaciones')->whereIn('id_matricula', $idsMatriculas)
             ->get(['id_evaluacion', 'id_matricula', 'nota']);
@@ -156,12 +157,26 @@ class PortalEstudianteController extends Controller
             ->orderBy('fecha_entrega')
             ->get(['id', 'id_asignacion_curso', 'titulo', 'descripcion', 'fecha_entrega', 'fecha_publicacion', 'estado']);
 
+        app(CuentasCobroService::class)->actualizarVencidas();
         $cuentas = DB::table('cuentas_por_cobrar')->where('id_estudiante', $estudiante->id)
             ->orderByDesc('fecha_vencimiento')
             ->get(['id', 'concepto', 'monto_original', 'monto_mora', 'saldo_pendiente', 'fecha_emision', 'fecha_vencimiento', 'estado']);
         $pagos = DB::table('pagos')->whereIn('id_cuenta_cobrar', $cuentas->pluck('id'))
             ->orderByDesc('fecha_pago')
             ->get(['id', 'id_cuenta_cobrar', 'concepto', 'monto_pago', 'fecha_pago', 'numero_comprobante']);
+
+        // Historial de deméritos, vigentes y anulados. De quien lo registró solo se expone el nombre
+        // del docente o, si no es docente, su rol (p. ej. "Administrador").
+        $demeritos = DB::table('demeritos')
+            ->join('usuarios', 'usuarios.id', '=', 'demeritos.registrado_por')
+            ->leftJoin('roles', 'roles.id', '=', 'usuarios.id_rol')
+            ->leftJoin('docente', 'docente.id_usuario', '=', 'usuarios.id')
+            ->where('demeritos.id_estudiante', $estudiante->id)
+            ->orderByDesc('demeritos.created_at')->orderByDesc('demeritos.id')
+            ->get([
+                'demeritos.id', 'demeritos.motivo', 'demeritos.estado', 'demeritos.created_at as fecha',
+                DB::raw("coalesce(docente.nombres || ' ' || docente.apellidos, roles.nombre, 'Colegio') as registrado_por"),
+            ]);
 
         return [
             'estudiante' => $estudiante,
@@ -174,6 +189,7 @@ class PortalEstudianteController extends Controller
             'tareas' => $tareas,
             'cuentas' => $cuentas,
             'pagos' => $pagos,
+            'demeritos' => $demeritos,
         ];
     }
 }

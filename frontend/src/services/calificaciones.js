@@ -1,3 +1,4 @@
+import api from './api';
 import { promedioPonderado } from '../utils/notas';
 import { obtenerCicloActivo, obtenerSeccionesConGrado } from './catalogos';
 import { obtenerTodos } from './recursos';
@@ -42,6 +43,7 @@ export default async function cargarCalificaciones() {
       evaluacion: evaluacion?.nombre || '—',
       ponderacion: Number(evaluacion?.ponderacion || 0),
       periodo: evaluacion?.periodo,
+      bloque: Number(evaluacion?.bloque || 1),
       idAsignacion: asignacion?.id,
       asignatura: asignaturaPorId[asignacion?.id_asignatura]?.nombre || '—',
       docente: docente ? `${docente.nombres} ${docente.apellidos}` : '—',
@@ -76,4 +78,44 @@ export default async function cargarCalificaciones() {
       promedio: promedios[llave],
     })),
   };
+}
+
+// Descarga un documento del servidor. Con responseType "blob" los errores también llegan como archivo:
+// se leen como JSON para que mensajeError muestre el mensaje del servidor.
+async function descargarDocumento(url, params, nombre) {
+  try {
+    const { data } = await api.get(url, { params, responseType: 'blob' });
+    const enlace = document.createElement('a');
+    enlace.href = URL.createObjectURL(data);
+    enlace.download = nombre;
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    URL.revokeObjectURL(enlace.href);
+  } catch (e) {
+    if (e.response?.data instanceof Blob) {
+      try {
+        e.response.data = JSON.parse(await e.response.data.text());
+      } catch {
+        // El cuerpo no era JSON: se deja el mensaje general.
+      }
+    }
+    throw e;
+  }
+}
+
+// Libreta de calificaciones en Word (plantilla oficial del colegio) con los datos del estudiante.
+export function descargarLibreta(estudiante, idCiclo) {
+  return descargarDocumento(
+    `/api/reportes/libreta/${estudiante.id}`,
+    idCiclo ? { ciclo: idCiclo } : {},
+    `Libreta ${estudiante.apellidos} ${estudiante.nombres}.docx`,
+  );
+}
+
+// Libretas de toda una sección en un solo documento de Word.
+export function descargarLibretasSeccion({
+  ciclo, grado, seccion, nombre,
+}) {
+  return descargarDocumento('/api/reportes/libretas', { ciclo: ciclo || undefined, grado, seccion }, `${nombre}.docx`);
 }

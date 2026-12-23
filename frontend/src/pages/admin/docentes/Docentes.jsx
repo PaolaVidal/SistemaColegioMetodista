@@ -13,6 +13,7 @@ import { cargarDocentes, eliminarDocente, guardarDocente } from '../../../servic
 import { iniciales, nombreCompleto } from '../../../utils/formato';
 import DocenteForm from './DocenteForm';
 import DocentePerfil from './DocentePerfil';
+import ReasignarDocente from './ReasignarDocente';
 import {
   codigoDocente, colorDocente, grados, horasSemanales, materias,
 } from './utilidades';
@@ -67,6 +68,8 @@ export default function Docentes() {
   const [filtroMateria, setFiltroMateria] = useState('');
   const [confirmarEliminar, setConfirmarEliminar] = useState(false);
   const [procesando, setProcesando] = useState(false);
+  const [atajo, setAtajo] = useState(null); // { idDocente?, idSeccion?, idAsignatura? } desde otra pantalla
+  const [reasignar, setReasignar] = useState(null); // { docente: { id, nombre }, idClase }
 
   const cargar = useCallback(async () => {
     try {
@@ -90,6 +93,17 @@ export default function Docentes() {
     }
   }, [ubicacion.state, ubicacion.pathname, navegar]);
 
+  // Acceso directo desde Gestión académica u Horarios: abre la pestaña de asignaturas del docente.
+  useEffect(() => {
+    const pedido = ubicacion.state?.asignar;
+    if (!pedido || !datos) return;
+    const porApellido = [...datos.docentes].sort((a, b) => a.apellidos.localeCompare(b.apellidos));
+    setIdSeleccionado(pedido.idDocente ?? porApellido.find((d) => d.activo)?.id ?? null);
+    setModo('ver');
+    setAtajo(pedido);
+    navegar(ubicacion.pathname, { replace: true, state: null });
+  }, [ubicacion.state, ubicacion.pathname, navegar, datos]);
+
   const secciones = useMemo(
     () => [...(datos?.secciones || [])].sort((a, b) => a.id_grado - b.id_grado || a.nombre.localeCompare(b.nombre)),
     [datos],
@@ -99,7 +113,8 @@ export default function Docentes() {
     const termino = buscar.trim().toLowerCase();
     return (datos?.docentes || [])
       .filter((d) => !termino || nombreCompleto(d).toLowerCase().includes(termino)
-        || d.dui.includes(termino) || codigoDocente(d).toLowerCase().includes(termino))
+        || d.dui.includes(termino) || (d.nip || '').toLowerCase().includes(termino)
+        || codigoDocente(d).toLowerCase().includes(termino))
       .filter((d) => !filtroEstado || String(d.activo) === filtroEstado)
       .filter((d) => !filtroMateria || materias(d).includes(filtroMateria))
       .sort((a, b) => a.apellidos.localeCompare(b.apellidos));
@@ -124,11 +139,18 @@ export default function Docentes() {
     await recargarCon(mensaje);
   }
 
+  function abrirReasignar(idClase = null) {
+    setReasignar({ docente: { id: seleccionado.id, nombre: nombreCompleto(seleccionado) }, idClase });
+  }
+
   async function cambiarEstado() {
     setProcesando(true);
     try {
       await guardarDocente(seleccionado.id, { activo: !seleccionado.activo });
-      await recargarCon(seleccionado.activo ? 'Docente desactivado.' : 'Docente activado.');
+      await recargarCon(seleccionado.activo ? 'Docente desactivado. Sus registros se conservan.' : 'Docente activado.');
+      // Al desactivarlo se ofrece de inmediato pasar lo que tiene a cargo.
+      const aCargo = seleccionado.asignaciones.length + seleccionado.gradosACargo.length;
+      if (seleccionado.activo && aCargo > 0) abrirReasignar();
     } catch (e) {
       setError(mensajeError(e, 'No se pudo cambiar el estado.'));
     } finally {
@@ -144,7 +166,7 @@ export default function Docentes() {
       await recargarCon('Docente eliminado.');
     } catch (e) {
       setError(e?.response?.status === 409
-        ? 'No se puede eliminar: el docente tiene asignaturas, horarios u otros registros asociados. Puede desactivarlo.'
+        ? 'No se puede eliminar: el docente tiene clases, documentos u otros registros que deben conservarse. Puede desactivarlo.'
         : mensajeError(e, 'No se pudo eliminar el docente.'));
     } finally {
       setProcesando(false);
@@ -165,8 +187,9 @@ export default function Docentes() {
   } else if (seleccionado) {
     panelDerecho = (
       <DocentePerfil
-        key={seleccionado.id}
+        key={`${seleccionado.id}-${atajo ? 'asignar' : ''}`}
         docente={seleccionado}
+        atajo={atajo}
         ciclo={datos.ciclo}
         secciones={secciones}
         asignaturas={datos.asignaturas}
@@ -176,6 +199,7 @@ export default function Docentes() {
         onCambiarEstado={cambiarEstado}
         onEliminar={() => setConfirmarEliminar(true)}
         onCambio={recargarCon}
+        onReasignar={abrirReasignar}
       />
     );
   } else {
@@ -194,6 +218,15 @@ export default function Docentes() {
     <div className="space-y-3">
       <Alerta tipo="exito">{aviso}</Alerta>
       <Alerta>{error}</Alerta>
+      {atajo && !atajo.idDocente && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand/40 bg-brand/10 px-3 py-2.5 text-xs
+            text-brand-soft"
+        >
+          <p>Elija en la lista al docente que impartirá la clase y complete «Asignar nueva asignatura».</p>
+          <button type="button" onClick={() => setAtajo(null)} aria-label="Cerrar indicación"><X size={13} /></button>
+        </div>
+      )}
 
       <div className="flex flex-col gap-4 lg:h-[calc(100vh-11rem)] lg:flex-row">
         <div className="flex max-h-[70vh] flex-shrink-0 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:max-h-none lg:w-[360px]">
@@ -220,7 +253,7 @@ export default function Docentes() {
                 id="buscar-docente"
                 value={buscar}
                 onChange={(e) => setBuscar(e.target.value)}
-                placeholder="Buscar por nombre o DUI..."
+                placeholder="Buscar por nombre, DUI o NIP..."
                 className="w-full bg-transparent text-xs text-white placeholder-gray-600 outline-none"
               />
               {buscar && (
@@ -287,6 +320,18 @@ export default function Docentes() {
           {panelDerecho}
         </div>
       </div>
+
+      {reasignar && (
+        <ReasignarDocente
+          docente={reasignar.docente}
+          idClase={reasignar.idClase}
+          onClose={() => setReasignar(null)}
+          onGuardado={async (mensaje) => {
+            await recargarCon(mensaje);
+            setReasignar(null);
+          }}
+        />
+      )}
 
       {confirmarEliminar && seleccionado && (
         <ConfirmDialog

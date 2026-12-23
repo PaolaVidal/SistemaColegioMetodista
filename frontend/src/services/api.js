@@ -16,6 +16,21 @@ api.interceptors.response.use((respuesta) => {
   return respuesta;
 });
 
+// Si el servidor indica que la cuenta ya no puede usar el sistema (desactivada o docente inactivo),
+// se cierra la sesión en el navegador y se muestra la razón en el inicio de sesión.
+const SIN_ACCESO = /perfil de docente está inactivo|cuenta de usuario está desactivada/;
+let alPerderAcceso = () => {};
+export function registrarPerdidaDeAcceso(funcion) {
+  alPerderAcceso = funcion;
+}
+
+api.interceptors.response.use(undefined, (error) => {
+  const mensaje = error?.response?.data?.message || '';
+  const esLogin = /\/auth\/(login|sesion)$/.test(error?.config?.url || '');
+  if (error?.response?.status === 403 && !esLogin && SIN_ACCESO.test(mensaje)) alPerderAcceso(mensaje);
+  return Promise.reject(error);
+});
+
 export function mensajeError(error, porDefecto = 'Ocurrió un error inesperado.') {
   const datos = error?.response?.data;
   if (error?.response?.status === 429) {

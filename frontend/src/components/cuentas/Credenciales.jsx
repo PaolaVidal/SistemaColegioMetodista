@@ -37,13 +37,17 @@ export default function Credenciales({
       </div>
       <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
         <p><span className="block text-[10px] text-gray-500">Usuario</span><span className="font-mono font-bold text-white">{usuario}</span></p>
-        <p className="min-w-0"><span className="block text-[10px] text-gray-500">Correo de acceso</span><span className="block truncate text-gray-200">{correo}</span></p>
+        <p className="min-w-0"><span className="block text-[10px] text-gray-500">Correo de acceso</span><span className="block truncate text-gray-200">{correo || 'Sin correo'}</span></p>
         <p>
           <span className="block text-[10px] text-gray-500">Contraseña</span>
           <span className="font-mono font-bold tracking-wider text-white">{contrasena}</span>
         </p>
       </div>
-      <p className="mt-2 text-[10px] text-gray-500">Entréguelas ahora: por seguridad la contraseña no se podrá volver a consultar.</p>
+      <p className="mt-2 text-[10px] text-gray-500">
+        {correo
+          ? 'También se enviarán a su correo con el enlace para ingresar. La contraseña no se podrá volver a consultar aquí.'
+          : 'La cuenta no tiene correo: entréguelas ahora, la contraseña no se podrá volver a consultar.'}
+      </p>
     </div>
   );
 }

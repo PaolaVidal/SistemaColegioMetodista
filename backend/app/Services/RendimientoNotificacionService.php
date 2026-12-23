@@ -35,7 +35,8 @@ class RendimientoNotificacionService
             ->lockForUpdate()
             ->first();
 
-        $promedio = DB::table('calificaciones as c')
+        // Nota efectiva: el examen ya promediado con la recuperación, sin contar la recuperación aparte.
+        $promedio = DB::table('calificaciones_efectivas as c')
             ->join('evaluaciones as e', 'e.id', '=', 'c.id_evaluacion')
             ->where('c.id_matricula', $matriculaId)
             ->where('e.id_asignacion_curso', $asignacionId)
@@ -96,7 +97,7 @@ class RendimientoNotificacionService
             .number_format($promedio, 2).'/10. '
             .'Por favor, consulte las calificaciones y dé seguimiento con el docente.';
 
-        foreach ($destinatarios->unique('id') as $destinatario) {
+        foreach ($destinatarios->whereNotNull('correo')->unique('id') as $destinatario) {
             $notificacionId = DB::table('notificaciones')->insertGetId([
                 'id_usuario_destino' => $destinatario->id,
                 'tipo' => 'bajo_rendimiento',

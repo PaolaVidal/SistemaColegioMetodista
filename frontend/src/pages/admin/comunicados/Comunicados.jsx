@@ -10,7 +10,7 @@ import Cargando from '../../../components/ui/Cargando';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog';
 import Pill from '../../../components/ui/Pill';
 import { mensajeError } from '../../../services/api';
-import { cargarComunicados, eliminarAnuncio } from '../../../services/comunicados';
+import { cargarComunicados, eliminarAnuncio, textoDestinatarios } from '../../../services/comunicados';
 import useAuthStore from '../../../store/authStore';
 import { fechaCorta } from '../../../utils/formato';
 import { DetalleAnuncio, ESTADOS_ANUNCIO, FormularioAnuncio } from './AnuncioPanel';
@@ -110,7 +110,11 @@ export default function Comunicados() {
         anuncio={seleccionado}
         onEditar={() => { setAviso(''); setModo('editar'); }}
         onDuplicar={() => {
-          setPlantilla({ titulo: `Copia de ${seleccionado.titulo}`.slice(0, 150), contenido: seleccionado.contenido });
+          setPlantilla({
+            titulo: `Copia de ${seleccionado.titulo}`.slice(0, 150),
+            contenido: seleccionado.contenido,
+            destinatarios: seleccionado.destinatarios,
+          });
           setModo('crear');
         }}
         onEliminar={() => setConfirmar(true)}
@@ -220,9 +224,14 @@ export default function Comunicados() {
                       <p className="min-w-0 flex-1 truncate font-display text-xs font-bold text-white">{a.titulo}</p>
                       <Pill color={estado.color}>{estado.etiqueta}</Pill>
                     </div>
+                    {a.enterados && a.estado === 'publicado' && (
+                      <p className="mb-1 text-[10px] font-semibold" style={{ color: a.enterados.enterados < a.enterados.total ? '#F59E0B' : '#10B981' }}>
+                        {`${a.enterados.enterados} de ${a.enterados.total} docentes enterados`}
+                      </p>
+                    )}
                     <p className="line-clamp-2 text-[11px] leading-relaxed text-gray-500">{resumen(a.contenido)}</p>
                     <div className="mt-2 flex items-center justify-between text-[10px] text-gray-600">
-                      <span>{a.autor}</span>
+                      <span className="truncate">{`${a.autor} · Para: ${textoDestinatarios(a)}`}</span>
                       <span>{fechaCorta(a.fecha_publicacion)}</span>
                     </div>
                     {activo && <ChevronRight size={12} className="absolute top-1/2 right-3 -translate-y-1/2 text-brand-soft" />}

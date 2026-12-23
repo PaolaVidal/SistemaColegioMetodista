@@ -14,6 +14,8 @@ import COLORES from '../admin/dashboard/colores';
 import {
   ESTADOS_ASISTENCIA, colorPorcentaje, fechaConDia, porcentajeAsistencia,
 } from '../admin/asistencia/estados';
+import ThOrden from '../../components/ui/ThOrden';
+import useOrden from '../../hooks/useOrden';
 import {
   SelectorCicloEstudiante, SinMatricula, Vacio, usePortalEstudiante,
 } from './comunes';
@@ -40,6 +42,7 @@ export default function AsistenciaEstudiante() {
   const [idClase, setIdClase] = useState('');
   const [estado, setEstado] = useState('');
   const [pagina, setPagina] = useState(1);
+  const tabla = useOrden(() => setPagina(1));
 
   if (!datos) return error ? <Alerta>{error}</Alerta> : <Cargando texto="Cargando asistencia..." />;
   const { matricula, clases, asistencias } = delCiclo;
@@ -62,7 +65,12 @@ export default function AsistenciaEstudiante() {
   const filtradas = asistencias
     .filter((a) => !idClase || String(a.idClase) === idClase)
     .filter((a) => !estado || a.estado === estado);
-  const { pagina: paginaActual, totalPaginas, filas } = paginar(filtradas, pagina, FILAS);
+  const { pagina: paginaActual, totalPaginas, filas } = paginar(tabla.ordenar(filtradas, {
+    Fecha: (a) => a.fecha,
+    Asignatura: (a) => clasePorId[a.idClase]?.asignatura,
+    Docente: (a) => clasePorId[a.idClase]?.docente,
+    Estado: (a) => a.estado,
+  }), pagina, FILAS);
   const cambiar = (setter) => (v) => { setter(v); setPagina(1); };
 
   return (
@@ -152,7 +160,7 @@ export default function AsistenciaEstudiante() {
               <thead>
                 <tr className="border-b border-line bg-base">
                   {['Fecha', 'Asignatura', 'Docente', 'Estado'].map((h) => (
-                    <th key={h} className="px-4 py-3 text-left font-display font-semibold text-gray-400">{h}</th>
+                    <ThOrden key={h} columna={h} tabla={tabla} className="px-4 py-3 text-left font-display font-semibold text-gray-400" />
                   ))}
                 </tr>
               </thead>

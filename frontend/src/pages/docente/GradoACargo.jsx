@@ -8,10 +8,12 @@ import Cargando from '../../components/ui/Cargando';
 import Pill from '../../components/ui/Pill';
 import SelectFiltro from '../../components/ui/SelectFiltro';
 import StatCard from '../../components/ui/StatCard';
+import ThOrden from '../../components/ui/ThOrden';
+import useOrden from '../../hooks/useOrden';
 import { cargarGradosACargo, promedioEnClase } from '../../services/portalDocente';
 import { nombreCiclo, nombreCompleto } from '../../utils/formato';
 import {
-  NOTA_MINIMA, colorNota, formatoNota, nivelNota, nombrePeriodo, promedio, tipoPeriodo,
+  NOTA_MINIMA, colorNota, formatoNota, nivelNota, nombrePeriodo, promedio,
 } from '../../utils/notas';
 import { colorPorcentaje } from '../admin/asistencia/estados';
 import {
@@ -33,6 +35,15 @@ function Celda({ valor }) {
   );
 }
 
+// Valor por el que se ordena cada columna de "Rendimiento por asignatura".
+const VALORES_ASIGNATURAS = {
+  Asignatura: (a) => a.nombre,
+  'Docente(s)': (a) => a.docentes.join(', '),
+  Promedio: (a) => a.promedio,
+  'Estudiantes en riesgo': (a) => a.enRiesgo,
+  Asistencia: (a) => a.asistencia,
+};
+
 // Rendimiento de todo el grado del que el docente es encargado, en todas las asignaturas.
 export default function GradoACargo() {
   const { datos, error } = useCarga(cargarGradosACargo, 'No se pudo cargar el grado a su cargo.');
@@ -41,6 +52,8 @@ export default function GradoACargo() {
   const [periodo, setPeriodo] = useState('');
   const [buscar, setBuscar] = useState('');
   const [soloRiesgo, setSoloRiesgo] = useState(false);
+  const tablaAsignaturas = useOrden();
+  const tablaNotas = useOrden();
 
   const encargo = useMemo(() => {
     if (!datos?.length) return null;
@@ -105,6 +118,13 @@ export default function GradoACargo() {
     .filter((e) => !seccion || String(e.id_seccion) === seccion)
     .filter((e) => !termino || nombreCompleto(e).toLowerCase().includes(termino) || e.codigo_nie.includes(termino))
     .filter((e) => !soloRiesgo || e.reprobadas > 0);
+  const filasOrdenadas = tablaNotas.ordenar(filas, {
+    Estudiante: nombreCompleto,
+    Sección: (e) => e.seccion,
+    ...Object.fromEntries(resumen.asignaturas.map((a) => [`asignatura-${a.id}`, (e) => e.materias[a.id]])),
+    Promedio: (e) => e.promedio,
+    Asistencia: (e) => e.asistencia,
+  });
   const delFiltro = resumen.estudiantes.filter((e) => !seccion || String(e.id_seccion) === seccion);
   const promedioGrado = promedio(delFiltro.map((e) => e.promedio).filter((v) => v !== null));
   const asistenciaGrado = promedio(delFiltro.map((e) => e.asistencia).filter((v) => v !== null));
@@ -126,7 +146,7 @@ export default function GradoACargo() {
           <p className="font-display text-lg font-bold text-white">{encargo.grado}</p>
           <p className="text-xs text-white/70">
             {`${nombreCiclo(encargo.ciclo)} · ${encargo.secciones.length} sección(es) · ${encargo.periodos} `}
-            {`${tipoPeriodo(encargo.periodos).toLowerCase()}${encargo.periodos === 1 ? '' : 's'}`}
+            {encargo.periodos === 1 ? 'período' : 'períodos'}
           </p>
         </div>
         {datos.length > 1 && (
@@ -162,7 +182,7 @@ export default function GradoACargo() {
         </SelectFiltro>
         <SelectFiltro id="periodo-grado-a-cargo" etiqueta="Todo el ciclo" icono={Filter} valor={periodo} onChange={setPeriodo}>
           {Array.from({ length: encargo.periodos }, (_, i) => i + 1)
-            .map((p) => <option key={p} value={p}>{nombrePeriodo(p, encargo.periodos)}</option>)}
+            .map((p) => <option key={p} value={p}>{nombrePeriodo(p)}</option>)}
         </SelectFiltro>
         <button
           type="button"
@@ -186,12 +206,12 @@ export default function GradoACargo() {
             <thead>
               <tr className="border-b border-line bg-base">
                 {['Asignatura', 'Docente(s)', 'Promedio', 'Estudiantes en riesgo', 'Asistencia'].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400">{h}</th>
+                  <ThOrden key={h} columna={h} tabla={tablaAsignaturas} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />
                 ))}
               </tr>
             </thead>
             <tbody>
-              {resumen.porAsignatura.map((a) => (
+              {tablaAsignaturas.ordenar(resumen.porAsignatura, VALORES_ASIGNATURAS).map((a) => (
                 <tr key={a.id} className="border-b border-line transition-colors last:border-b-0 hover:bg-line/40">
                   <td className="px-4 py-2.5">
                     <p className="font-display font-semibold text-white">{a.nombre}</p>
@@ -234,15 +254,21 @@ export default function GradoACargo() {
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-line bg-base">
-                <th className="px-4 py-3 text-left font-display font-semibold text-gray-400">Estudiante</th>
-                <th className="px-3 py-3 text-left font-display font-semibold text-gray-400">Sección</th>
+                <ThOrden columna="Estudiante" tabla={tablaNotas} className="px-4 py-3 text-left font-display font-semibold text-gray-400" />
+                <ThOrden columna="Sección" tabla={tablaNotas} className="px-3 py-3 text-left font-display font-semibold text-gray-400" />
                 {resumen.asignaturas.map((a) => (
-                  <th key={a.id} title={a.nombre} className="px-3 py-3 text-center font-display font-semibold whitespace-nowrap text-gray-400">
+                  <ThOrden
+                    key={a.id}
+                    columna={`asignatura-${a.id}`}
+                    tabla={tablaNotas}
+                    title={a.nombre}
+                    className="px-3 py-3 text-center font-display font-semibold whitespace-nowrap text-gray-400"
+                  >
                     {a.codigo || a.nombre}
-                  </th>
+                  </ThOrden>
                 ))}
-                <th className="px-3 py-3 text-center font-display font-semibold text-gray-400">Promedio</th>
-                <th className="px-3 py-3 text-center font-display font-semibold text-gray-400">Asistencia</th>
+                <ThOrden columna="Promedio" tabla={tablaNotas} className="px-3 py-3 text-center font-display font-semibold text-gray-400" />
+                <ThOrden columna="Asistencia" tabla={tablaNotas} className="px-3 py-3 text-center font-display font-semibold text-gray-400" />
               </tr>
             </thead>
             <tbody>
@@ -253,7 +279,7 @@ export default function GradoACargo() {
                   </td>
                 </tr>
               )}
-              {filas.map((e, i) => {
+              {filasOrdenadas.map((e, i) => {
                 const nivel = e.promedio === null ? null : nivelNota(e.promedio);
                 return (
                   <tr key={e.id_matricula} className="border-b border-line transition-colors last:border-b-0 hover:bg-line/40">

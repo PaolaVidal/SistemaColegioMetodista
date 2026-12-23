@@ -24,6 +24,8 @@ Route::apiResource('relaciones-estudiante-responsable', EstudianteResponsableCon
     ->parameters(['relaciones-estudiante-responsable' => 'registro'])->middleware('permiso:estudiante_responsable');
 Route::apiResource('fichas-estudiantes', FichaEstudianteController::class)
     ->parameters(['fichas-estudiantes' => 'registro'])->middleware('permiso:ficha_estudiante');
+// Antes del recurso para que "estudiantes" no se tome como id de un demérito.
+Route::get('demeritos/estudiantes', [DemeritoController::class, 'estudiantes'])->middleware('permiso:demeritos');
 Route::apiResource('demeritos', DemeritoController::class)->parameters(['demeritos' => 'registro'])->middleware('permiso:demeritos');
 Route::apiResource('documentos-estudiantes', DocumentoEstudianteController::class)
     ->parameters(['documentos-estudiantes' => 'registro'])->middleware('permiso:documentos_estudiantes');

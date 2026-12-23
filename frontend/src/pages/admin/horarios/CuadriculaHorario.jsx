@@ -156,7 +156,7 @@ export default function CuadriculaHorario({
               {previa && (
                 <div
                   className={`pointer-events-none absolute inset-x-1 z-20 flex items-start rounded-lg border-2 border-dashed px-2 py-1 text-[10px]
-                    font-semibold ${previa.valido ? 'border-brand bg-brand/15 text-brand-soft' : 'border-[#EF4444] bg-[#EF444415] text-[#EF4444]'}`}
+                    font-semibold ${previa.valido ? 'border-[#10B981] bg-[#10B98130] text-[#10B981]' : 'border-[#EF4444] bg-[#EF444415] text-[#EF4444]'}`}
                   style={{
                     top: aPixeles(minutos(previa.inicio) - desde),
                     height: aPixeles(minutos(previa.fin) - minutos(previa.inicio)),

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\Finanzas;
 use App\Http\Controllers\Api\Support\CrudController;
 use App\Policies\Api\ResourcePolicy;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ArancelBaseController extends CrudController
 {
@@ -20,6 +22,33 @@ class ArancelBaseController extends CrudController
             // Solo el sistema decide qué aranceles son base (Matrícula y Mensualidad).
             'protegido' => ['prohibited'],
         ];
+    }
+
+    // Un concepto solo puede existir una vez por ciclo, sin importar mayúsculas, tildes o espacios.
+    protected function validarNegocio(array $datos, ?object $actual): void
+    {
+        $ciclo = (int) ($datos['id_ciclo'] ?? $actual?->id_ciclo);
+        $concepto = (string) ($datos['nombre_concepto'] ?? $actual?->nombre_concepto);
+        $clave = $this->claveConcepto($concepto);
+        if ($actual && (int) $actual->id_ciclo === $ciclo && $this->claveConcepto($actual->nombre_concepto) === $clave) {
+            return;
+        }
+        // Bloquear el ciclo evita que dos guardados simultáneos creen el mismo arancel.
+        DB::table('ciclos')->where('id', $ciclo)->lockForUpdate()->first();
+        $repetido = DB::table('aranceles_base')->where('id_ciclo', $ciclo)
+            ->when($actual, fn ($q) => $q->where('id', '!=', $actual->id))
+            ->pluck('nombre_concepto')
+            ->first(fn ($nombre) => $this->claveConcepto($nombre) === $clave);
+        if ($repetido !== null) {
+            throw ValidationException::withMessages([
+                'nombre_concepto' => 'Ya existe el arancel «'.trim($repetido).'» en ese ciclo. Edite el existente o use otro nombre.',
+            ]);
+        }
+    }
+
+    private function claveConcepto(string $concepto): string
+    {
+        return Str::lower(Str::ascii(Str::squish($concepto)));
     }
 
     // Elimina el arancel con sus descuentos y cuentas. Si hay pagos registrados se exige

@@ -1,16 +1,28 @@
 import { AlertTriangle } from 'lucide-react';
 import Drawer from '../../../components/ui/Drawer';
+import ThOrden from '../../../components/ui/ThOrden';
+import useOrden from '../../../hooks/useOrden';
 import { iniciales, nombreCompleto } from '../../../utils/formato';
 import {
-  NOTA_MINIMA, PERIODOS, colorNota, formatoNota, nivelNota, promedio,
+  NOTA_MINIMA, PERIODOS, colorNota, formatoNota, nivelNota, nombrePeriodo, promedio,
 } from '../../../utils/notas';
 
 // Boleta resumida del estudiante: promedio ponderado por asignatura y período.
 export default function HistorialNotasDrawer({
   estudiante, promedios, registros, onClose,
 }) {
+  const tabla = useOrden();
   const asignaturas = [...new Set(promedios.map((p) => p.asignatura))].sort();
   const periodos = Object.keys(PERIODOS).map(Number).filter((p) => promedios.some((x) => x.periodo === p));
+  const filas = asignaturas.map((a) => {
+    const notas = periodos.map((p) => promedios.find((x) => x.asignatura === a && x.periodo === p)?.promedio ?? null);
+    return { asignatura: a, notas, final: promedio(notas.filter((v) => v !== null)) };
+  });
+  const ordenadas = tabla.ordenar(filas, {
+    Asignatura: (f) => f.asignatura,
+    ...Object.fromEntries(periodos.map((p, i) => [nombrePeriodo(p), (f) => f.notas[i]])),
+    Final: (f) => f.final,
+  });
   const general = promedio(promedios.map((p) => p.promedio));
   const enRiesgo = promedios.filter((p) => p.promedio < NOTA_MINIMA);
   const ubicacion = registros[0] ? `${registros[0].grado} — Sección ${registros[0].seccion} · ` : '';
@@ -59,28 +71,24 @@ export default function HistorialNotasDrawer({
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-line">
-                <th className="px-4 py-2 text-left font-semibold text-gray-400">Asignatura</th>
-                {periodos.map((p) => <th key={p} className="px-3 py-2 text-center font-semibold text-gray-400">{`T${p}`}</th>)}
-                <th className="px-3 py-2 text-center font-semibold text-gray-400">Final</th>
+                <ThOrden columna="Asignatura" tabla={tabla} className="px-4 py-2 text-left font-semibold text-gray-400" />
+                {[...periodos.map(nombrePeriodo), 'Final'].map((h) => (
+                  <ThOrden key={h} columna={h} tabla={tabla} className="px-3 py-2 text-center font-semibold text-gray-400" />
+                ))}
               </tr>
             </thead>
             <tbody>
-              {asignaturas.map((a) => {
-                const fila = periodos.map((p) => promedios
-                  .find((x) => x.asignatura === a && x.periodo === p)?.promedio ?? null);
-                const final = promedio(fila.filter((v) => v !== null));
-                return (
-                  <tr key={a} className="border-b border-line last:border-b-0">
-                    <td className="px-4 py-2 text-gray-300">{a}</td>
-                    {fila.map((v, i) => (
-                      <td key={periodos[i]} className="px-3 py-2 text-center font-display font-semibold" style={{ color: colorNota(v) }}>
-                        {formatoNota(v)}
-                      </td>
-                    ))}
-                    <td className="px-3 py-2 text-center font-display font-bold" style={{ color: colorNota(final) }}>{formatoNota(final)}</td>
-                  </tr>
-                );
-              })}
+              {ordenadas.map((f) => (
+                <tr key={f.asignatura} className="border-b border-line last:border-b-0">
+                  <td className="px-4 py-2 text-gray-300">{f.asignatura}</td>
+                  {f.notas.map((v, i) => (
+                    <td key={periodos[i]} className="px-3 py-2 text-center font-display font-semibold" style={{ color: colorNota(v) }}>
+                      {formatoNota(v)}
+                    </td>
+                  ))}
+                  <td className="px-3 py-2 text-center font-display font-bold" style={{ color: colorNota(f.final) }}>{formatoNota(f.final)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -92,7 +100,7 @@ export default function HistorialNotasDrawer({
           <div className="max-h-64 divide-y divide-line overflow-y-auto">
             {recientes.map((r) => (
               <div key={r.id} className="flex items-center gap-3 px-4 py-2.5 text-xs">
-                <span className="w-10 flex-shrink-0 font-mono text-[10px] text-gray-500">{`T${r.periodo}`}</span>
+                <span className="w-16 flex-shrink-0 text-[10px] text-gray-500">{nombrePeriodo(r.periodo)}</span>
                 <span className="flex-1 truncate text-gray-400">{`${r.asignatura} · ${r.evaluacion}`}</span>
                 <span className="font-display font-bold" style={{ color: colorNota(r.nota) }}>{formatoNota(r.nota)}</span>
               </div>

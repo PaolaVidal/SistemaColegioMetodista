@@ -8,6 +8,7 @@ function perezosa(importar) {
   return Componente;
 }
 
+export const Perfil = perezosa(() => import('../pages/perfil/Perfil'));
 export const Dashboard = perezosa(() => import('../pages/admin/dashboard/Dashboard'));
 export const Estudiantes = perezosa(() => import('../pages/admin/estudiantes/Estudiantes'));
 export const Responsables = perezosa(() => import('../pages/admin/responsables/Responsables'));
@@ -20,6 +21,7 @@ export const Academico = perezosa(() => import('../pages/admin/academico/Academi
 export const Calificaciones = perezosa(() => import('../pages/admin/calificaciones/Calificaciones'));
 export const Horarios = perezosa(() => import('../pages/admin/horarios/Horarios'));
 export const Planificaciones = perezosa(() => import('../pages/admin/planificaciones/Planificaciones'));
+export const Demeritos = perezosa(() => import('../pages/admin/demeritos/Demeritos'));
 export const Comunicados = perezosa(() => import('../pages/admin/comunicados/Comunicados'));
 export const Reportes = perezosa(() => import('../pages/admin/reportes/Reportes'));
 export const Auditoria = perezosa(() => import('../pages/admin/auditoria/Auditoria'));
@@ -38,6 +40,7 @@ export const PAGINAS_ADMIN = [
   { ruta: '/admin/asistencia', componente: Asistencia },
   { ruta: '/admin/academico', componente: Academico },
   { ruta: '/admin/calificaciones', componente: Calificaciones },
+  { ruta: '/admin/demeritos', componente: Demeritos },
   { ruta: '/admin/horarios', componente: Horarios },
   { ruta: '/admin/planificaciones', componente: Planificaciones },
   { ruta: '/admin/comunicados', componente: Comunicados },
@@ -75,6 +78,8 @@ export const PAGINAS_DOCENTE = [
   { ruta: '/docente/asistencias', componente: AsistenciasDocente },
   { ruta: '/docente/calificaciones', componente: CalificacionesDocente },
   { ruta: '/docente/tareas', componente: TareasDocente },
+  // Misma pantalla que el administrador; la API limita los datos a sus estudiantes.
+  { ruta: '/docente/demeritos', componente: Demeritos },
   { ruta: '/docente/planificaciones', componente: PlanificacionesDocente },
   // Docentes y secretaría leen los mismos anuncios de la administración.
   { ruta: '/docente/anuncios', componente: AnunciosSecretaria },
@@ -87,6 +92,7 @@ export const AsistenciaEstudiante = perezosa(() => import('../pages/estudiante/A
 export const TareasEstudiante = perezosa(() => import('../pages/estudiante/TareasEstudiante'));
 export const HorarioEstudiante = perezosa(() => import('../pages/estudiante/HorarioEstudiante'));
 export const EvaluacionesEstudiante = perezosa(() => import('../pages/estudiante/EvaluacionesEstudiante'));
+export const DemeritosEstudiante = perezosa(() => import('../pages/estudiante/DemeritosEstudiante'));
 export const EstadoCuentaEstudiante = perezosa(() => import('../pages/estudiante/EstadoCuentaEstudiante'));
 
 export const PAGINAS_ESTUDIANTE = [
@@ -96,6 +102,7 @@ export const PAGINAS_ESTUDIANTE = [
   { ruta: '/estudiante/tareas', componente: TareasEstudiante },
   { ruta: '/estudiante/horario', componente: HorarioEstudiante },
   { ruta: '/estudiante/evaluaciones', componente: EvaluacionesEstudiante },
+  { ruta: '/estudiante/demeritos', componente: DemeritosEstudiante },
   { ruta: '/estudiante/estado-cuenta', componente: EstadoCuentaEstudiante },
   { ruta: '/estudiante/comunicados', componente: AnunciosSecretaria },
 ];

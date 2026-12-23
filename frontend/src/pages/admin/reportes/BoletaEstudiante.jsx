@@ -1,17 +1,54 @@
-import { GraduationCap } from 'lucide-react';
+import { useState } from 'react';
+import { FileDown, GraduationCap } from 'lucide-react';
+import { mensajeError } from '../../../services/api';
+import { descargarLibreta } from '../../../services/calificaciones';
 import { nombreCompleto } from '../../../utils/formato';
 import {
   PERIODOS, colorNota, formatoNota, nivelNota,
 } from '../../../utils/notas';
 
+// Descarga la libreta oficial en Word (plantilla del colegio) con nombre, NIE, notas e inasistencias.
+function BotonLibreta({ estudiante, idCiclo }) {
+  const [descargando, setDescargando] = useState(false);
+  const [error, setError] = useState('');
+
+  async function descargar() {
+    setDescargando(true);
+    setError('');
+    try {
+      await descargarLibreta(estudiante, idCiclo);
+    } catch (e) {
+      setError(mensajeError(e, 'No se pudo generar la libreta.'));
+    } finally {
+      setDescargando(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col items-end gap-1 print:hidden">
+      <button
+        type="button"
+        onClick={descargar}
+        disabled={descargando || !estudiante?.id}
+        title="Libreta oficial en Word con el nombre, NIE, notas por período, inasistencias y llegadas tarde"
+        className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-[11px] font-medium text-gray-300
+          hover:border-brand/40 hover:text-white disabled:opacity-50"
+      >
+        <FileDown size={12} />{descargando ? 'Generando...' : 'Libreta (Word)'}
+      </button>
+      {error && <p className="text-[10px] text-[#EF4444]">{error}</p>}
+    </div>
+  );
+}
+
 // Boleta de notas imprimible de un estudiante: una hoja por estudiante.
 export default function BoletaEstudiante({ boleta, generado }) {
   const {
-    estudiante, grado, seccion, ciclo, periodos, filas, general,
+    estudiante, grado, seccion, ciclo, periodos, filas, general, idCiclo,
   } = boleta;
   return (
     <section className="boleta rounded-2xl border border-line bg-base p-8">
-      <header className="flex items-start justify-between gap-4 border-b border-line pb-5">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-5">
         <div className="flex items-center gap-3">
           <div className="bg-brand-gradient flex h-11 w-11 items-center justify-center rounded-xl">
             <GraduationCap size={20} className="text-white" />
@@ -21,9 +58,12 @@ export default function BoletaEstudiante({ boleta, generado }) {
             <p className="text-[11px] text-gray-500">Boleta de calificaciones</p>
           </div>
         </div>
-        <div className="text-right text-[11px] text-gray-400">
-          <p className="font-display text-sm font-semibold text-white">{ciclo}</p>
-          <p>{`Emitida el ${generado}`}</p>
+        <div className="flex items-start gap-4">
+          <BotonLibreta estudiante={estudiante} idCiclo={idCiclo} />
+          <div className="text-right text-[11px] text-gray-400">
+            <p className="font-display text-sm font-semibold text-white">{ciclo}</p>
+            <p>{`Emitida el ${generado}`}</p>
+          </div>
         </div>
       </header>
 

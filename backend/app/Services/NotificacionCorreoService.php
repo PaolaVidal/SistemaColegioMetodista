@@ -9,7 +9,8 @@ use Throwable;
 
 class NotificacionCorreoService
 {
-    public function enviar(int $notificacionId, string $correo, string $url): void
+    /** @param  array<string, string>  $secretos  marca en el contenido guardado => valor que solo va en el correo */
+    public function enviar(int $notificacionId, string $correo, string $url, #[\SensitiveParameter] array $secretos = []): void
     {
         $notificacion = DB::table('notificaciones')->where('id', $notificacionId)->first();
         if (! $notificacion || $notificacion->estado_envio === 'enviado') {
@@ -17,11 +18,11 @@ class NotificacionCorreoService
         }
 
         try {
-            Http::connectTimeout(2)->timeout(10)->acceptJson()->post($url, [
+            Http::connectTimeout(2)->timeout(30)->acceptJson()->post($url, [
                 'notificacion_id' => $notificacionId,
                 'correo' => $correo,
                 'asunto' => $notificacion->asunto,
-                'contenido' => $notificacion->contenido,
+                'contenido' => strtr((string) $notificacion->contenido, $secretos),
             ])->throw();
             DB::table('notificaciones')->where('id', $notificacionId)->update([
                 'estado_envio' => 'enviado',

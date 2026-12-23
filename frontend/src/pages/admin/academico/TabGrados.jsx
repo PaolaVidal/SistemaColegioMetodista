@@ -10,6 +10,8 @@ import SectionTitle from '../../../components/ui/SectionTitle';
 import { mensajeError } from '../../../services/api';
 import { actualizar, crear, eliminar } from '../../../services/recursos';
 import { nombreCiclo } from '../../../utils/formato';
+import EnlaceAsignarDocente from '../docentes/EnlaceAsignarDocente';
+import AvisoDocenteInactivo from './AvisoDocenteInactivo';
 
 function FormularioGrado({ grado, onClose, onGuardado }) {
   const [nombre, setNombre] = useState(grado?.nombre || '');
@@ -40,7 +42,7 @@ function FormularioGrado({ grado, onClose, onGuardado }) {
 }
 
 export default function TabGrados({
-  datos, onCambio, onError, onVerSecciones,
+  datos, onCambio, onError, onVerSecciones, onReasignar,
 }) {
   const [modal, setModal] = useState(null);
   const [aEliminar, setAEliminar] = useState(null);
@@ -79,7 +81,8 @@ export default function TabGrados({
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         {datos.grados.map((g) => {
           const secciones = datos.secciones.filter((s) => s.id_grado === g.id && s.id_ciclo === idCiclo);
-          const asignaturas = [...new Set(secciones.flatMap((s) => s.asignaciones.map((a) => a.asignatura)))].sort();
+          const asignaciones = secciones.flatMap((s) => s.asignaciones);
+          const asignaturas = [...new Set(asignaciones.map((a) => a.asignatura))].sort();
           const estudiantes = secciones.reduce((suma, s) => suma + s.estudiantes, 0);
           return (
             <div key={g.id} className="rounded-xl border border-line bg-card p-4 transition-all hover:border-brand/20">
@@ -115,6 +118,13 @@ export default function TabGrados({
                 <Layers size={13} />Ver secciones del grado
                 <ChevronRight size={12} className="transition-transform group-hover:translate-x-0.5" />
               </button>
+              {secciones.length > 0 && <EnlaceAsignarDocente className="mt-3" idSeccion={secciones[0].id} />}
+              <AvisoDocenteInactivo
+                asignaciones={asignaciones}
+                describir={(a) => `${a.asignatura} · Sección ${a.seccion}`}
+                idCiclo={datos.cicloActivo?.id}
+                onReasignar={onReasignar}
+              />
             </div>
           );
         })}
