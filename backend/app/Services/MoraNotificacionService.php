@@ -47,7 +47,7 @@ class MoraNotificacionService
                 ->join('responsables as r', 'r.id', '=', 'er.id_responsable')
                 ->join('usuarios as u', 'u.id', '=', 'r.id_usuario')
                 ->where('er.id_estudiante', $cuenta->id_estudiante)
-                ->where('r.activo', true)->where('u.activo', true)
+                ->where('r.activo', true)->where('u.activo', true)->whereNotNull('u.correo')
                 ->select('u.id', 'u.correo')->distinct()->get();
             if ($destinatarios->isEmpty()) {
                 return 0;

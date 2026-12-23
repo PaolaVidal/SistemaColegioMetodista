@@ -1,19 +1,51 @@
 import {
   CheckCircle, DollarSign, Eye, Users, Wallet,
 } from 'lucide-react';
+import BotonIcono from '../../../components/ui/BotonIcono';
 import Pill from '../../../components/ui/Pill';
+import ThOrden from '../../../components/ui/ThOrden';
 import { diasVencido } from '../../../services/pagos';
 import {
   dinero, fechaCorta, iniciales, nombreCompleto,
 } from '../../../utils/formato';
 import { ESTADOS_CUENTA, iconoConcepto } from './estados';
 
-function Encabezados({ columnas }) {
+// Valor por el que se ordena cada columna, según la tabla. Pagos.jsx ordena antes de paginar.
+const VALORES_CUENTAS = {
+  Estudiante: (c) => c.estudiante && nombreCompleto(c.estudiante),
+  Concepto: (c) => c.concepto,
+  Vencimiento: (c) => c.fecha_vencimiento,
+  Monto: (c) => c.total,
+  Saldo: (c) => c.saldo,
+  Estado: (c) => ESTADOS_CUENTA[c.estadoVisible].etiqueta,
+};
+export const VALORES_PAGOS = {
+  cuentas: VALORES_CUENTAS,
+  pendientes: VALORES_CUENTAS,
+  estados: {
+    Estudiante: nombreCompleto,
+    'Total comprometido': (e) => e.total,
+    Pagado: (e) => e.pagado,
+    Pendiente: (e) => e.pendiente,
+    Vencido: (e) => e.vencido,
+    Progreso: (e) => (e.total > 0 ? e.pagado / e.total : 0),
+  },
+  recibidos: {
+    Estudiante: (p) => p.estudiante && nombreCompleto(p.estudiante),
+    Concepto: (p) => p.concepto,
+    Cuenta: (p) => p.cuenta?.concepto,
+    'Fecha de pago': (p) => p.fecha_pago,
+    Comprobante: (p) => p.numero_comprobante,
+    Monto: (p) => Number(p.monto_pago),
+  },
+};
+
+function Encabezados({ columnas, tabla }) {
   return (
     <thead>
       <tr className="border-b border-line bg-base">
         {columnas.map((h) => (
-          <th key={h} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400">{h}</th>
+          <ThOrden key={h} columna={h} tabla={tabla} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />
         ))}
       </tr>
     </thead>
@@ -52,38 +84,34 @@ function CeldaEstudiante({ estudiante, alerta }) {
 
 function BotonesCuenta({ cuenta, onVer, onPagar }) {
   return (
-    <div className="flex items-center gap-1 opacity-70 transition-opacity group-hover:opacity-100">
+    <div className="flex items-center gap-1">
       {cuenta.estado !== 'pagado' && (
-        <button
-          type="button"
+        <BotonIcono
+          icono={Wallet}
+          etiqueta={`Registrar pago de ${nombreCompleto(cuenta.estudiante)}`}
+          texto="Registrar pago"
+          color="#10B981"
           onClick={() => onPagar(cuenta)}
-          title="Registrar pago"
-          aria-label={`Registrar pago de ${nombreCompleto(cuenta.estudiante)}`}
-          className="rounded-lg p-1.5 text-gray-500 transition-all hover:bg-[#10B981]/10 hover:text-[#10B981]"
-        >
-          <Wallet size={13} />
-        </button>
+        />
       )}
-      <button
-        type="button"
+      <BotonIcono
+        icono={Eye}
+        etiqueta={`Ver estado de cuenta de ${nombreCompleto(cuenta.estudiante)}`}
+        texto="Ver cuenta"
+        color="#e58fa8"
         onClick={() => onVer(cuenta.id_estudiante)}
-        title="Ver estado de cuenta"
-        aria-label={`Ver estado de cuenta de ${nombreCompleto(cuenta.estudiante)}`}
-        className="rounded-lg p-1.5 text-gray-500 transition-all hover:bg-brand/10 hover:text-brand-soft"
-      >
-        <Eye size={13} />
-      </button>
+      />
     </div>
   );
 }
 
 // Cuentas por cobrar (pestañas "Cuentas" y "Pendientes").
 export function TablaCuentas({
-  cuentas, onVer, onPagar, vacio = 'Sin resultados',
+  cuentas, tabla, onVer, onPagar, vacio = 'Sin resultados',
 }) {
   return (
     <table className="w-full text-xs">
-      <Encabezados columnas={['Estudiante', 'Concepto', 'Vencimiento', 'Monto', 'Saldo', 'Estado', '']} />
+      <Encabezados tabla={tabla} columnas={['Estudiante', 'Concepto', 'Vencimiento', 'Monto', 'Saldo', 'Estado', '']} />
       <tbody>
         {cuentas.length === 0 && <FilaVacia columnas={7} icono={CheckCircle} texto={vacio} />}
         {cuentas.map((c) => {
@@ -125,10 +153,10 @@ export function TablaCuentas({
   );
 }
 
-export function TablaEstados({ estados, onVer }) {
+export function TablaEstados({ estados, tabla, onVer }) {
   return (
     <table className="w-full text-xs">
-      <Encabezados columnas={['Estudiante', 'Total comprometido', 'Pagado', 'Pendiente', 'Vencido', 'Progreso', '']} />
+      <Encabezados tabla={tabla} columnas={['Estudiante', 'Total comprometido', 'Pagado', 'Pendiente', 'Vencido', 'Progreso', '']} />
       <tbody>
         {estados.length === 0 && <FilaVacia columnas={7} icono={Users} texto="Sin resultados" />}
         {estados.map((e) => {
@@ -176,10 +204,10 @@ export function TablaEstados({ estados, onVer }) {
   );
 }
 
-export function TablaPagosRecibidos({ pagos, onVer }) {
+export function TablaPagosRecibidos({ pagos, tabla, onVer }) {
   return (
     <table className="w-full text-xs">
-      <Encabezados columnas={['Estudiante', 'Concepto', 'Cuenta', 'Fecha de pago', 'Comprobante', 'Monto', '']} />
+      <Encabezados tabla={tabla} columnas={['Estudiante', 'Concepto', 'Cuenta', 'Fecha de pago', 'Comprobante', 'Monto', '']} />
       <tbody>
         {pagos.length === 0 && <FilaVacia columnas={7} icono={DollarSign} texto="Sin pagos registrados" />}
         {pagos.map((p) => (
@@ -192,16 +220,13 @@ export function TablaPagosRecibidos({ pagos, onVer }) {
             <td className="px-4 py-3 font-display font-bold text-[#10B981]">{dinero(p.monto_pago)}</td>
             <td className="px-4 py-3">
               {p.cuenta && (
-                <button
-                  type="button"
+                <BotonIcono
+                  icono={Eye}
+                  etiqueta={`Ver estado de cuenta de ${nombreCompleto(p.estudiante)}`}
+                  texto="Ver cuenta"
+                  color="#e58fa8"
                   onClick={() => onVer(p.cuenta.id_estudiante)}
-                  title="Ver estado de cuenta"
-                  aria-label={`Ver estado de cuenta de ${nombreCompleto(p.estudiante)}`}
-                  className="rounded-lg p-1.5 text-gray-500 opacity-70 transition-all group-hover:opacity-100 hover:bg-brand/10
-                    hover:text-brand-soft"
-                >
-                  <Eye size={13} />
-                </button>
+                />
               )}
             </td>
           </tr>

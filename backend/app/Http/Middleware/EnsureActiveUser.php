@@ -13,13 +13,14 @@ class EnsureActiveUser
     {
         $usuario = $request->user();
         $sesion = $request->hasSession() && ! ($usuario?->currentAccessToken() instanceof PersonalAccessToken);
-        if (! $usuario?->activo || ($sesion && (int) $request->session()->get('version_sesion', -1) !== (int) $usuario->version_sesion)) {
+        $motivo = $usuario ? $usuario->motivoSinAcceso() : 'La cuenta o sesión ya no está habilitada.';
+        if ($motivo !== null || ($sesion && (int) $request->session()->get('version_sesion', -1) !== (int) $usuario->version_sesion)) {
             if ($sesion) {
                 Auth::guard('web')->logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
             }
-            abort($usuario?->activo ? 401 : 403, 'La cuenta o sesión ya no está habilitada.');
+            abort($motivo === null ? 401 : 403, $motivo ?? 'La cuenta o sesión ya no está habilitada.');
         }
 
         return $next($request);

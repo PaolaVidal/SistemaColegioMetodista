@@ -9,12 +9,15 @@ import {
 import Credenciales from '../../../components/cuentas/Credenciales';
 import credencialesDe from '../../../components/cuentas/credencialesDe';
 import Alerta from '../../../components/ui/Alerta';
+import BotonIcono from '../../../components/ui/BotonIcono';
 import Buscador from '../../../components/ui/Buscador';
 import Cargando from '../../../components/ui/Cargando';
 import EstadoBadge from '../../../components/ui/EstadoBadge';
 import Paginacion, { paginar } from '../../../components/ui/Paginacion';
 import SelectFiltro from '../../../components/ui/SelectFiltro';
 import StatCard from '../../../components/ui/StatCard';
+import ThOrden from '../../../components/ui/ThOrden';
+import useOrden from '../../../hooks/useOrden';
 import { mensajeError } from '../../../services/api';
 import { cargarEstudiantes } from '../../../services/estudiantes';
 import {
@@ -68,6 +71,16 @@ function descripcion(e) {
   return partes.join(' · ') || 'Sin ficha registrada';
 }
 
+// Valor por el que se ordena cada columna de la tabla.
+const VALORES = {
+  NIE: (e) => e.codigo_nie,
+  'Nombre completo': nombreCompleto,
+  Grado: (e) => e.idGrado && [e.idGrado, e.seccion],
+  Sección: (e) => e.seccion,
+  Salud: (e) => (tieneAlertaSalud(e.ficha) ? 0 : 1),
+  Estado: (e) => (e.activo ? 'Activo' : 'Inactivo'),
+};
+
 export default function Estudiantes() {
   const ubicacion = useLocation();
   const navegar = useNavigate();
@@ -76,6 +89,7 @@ export default function Estudiantes() {
   const [aviso, setAviso] = useState('');
   const [filtros, setFiltros] = useState(FILTROS_VACIOS);
   const [pagina, setPagina] = useState(1);
+  const tabla = useOrden(() => setPagina(1));
   // { tipo: 'crear' | 'editar' | 'ver' | 'matricular' | 'pasos' | 'asociar' | 'nuevoResponsable', estudiante }
   const [modal, setModal] = useState(null);
   // Registro en curso de un estudiante nuevo: lo creado y los pasos siguientes ya completados.
@@ -127,7 +141,7 @@ export default function Estudiantes() {
   if (error && !datos) return <Alerta>{error}</Alerta>;
   if (!datos) return <Cargando texto="Cargando estudiantes..." />;
 
-  const { pagina: paginaActual, totalPaginas, filas } = paginar(filtrados, pagina, FILAS);
+  const { pagina: paginaActual, totalPaginas, filas } = paginar(tabla.ordenar(filtrados, VALORES), pagina, FILAS);
   const hayFiltros = Object.values(filtros).some(Boolean);
   const activos = datos.estudiantes.filter((e) => e.activo).length;
   const sinMatricula = datos.estudiantes.filter((e) => !e.matricula).length;
@@ -293,7 +307,7 @@ export default function Estudiantes() {
             <thead>
               <tr className="border-b border-line bg-base">
                 {['NIE', 'Nombre completo', 'Grado', 'Sección', 'Salud', 'Estado', 'Acciones'].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400">{h}</th>
+                  <ThOrden key={h} columna={h} tabla={tabla} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />
                 ))}
               </tr>
             </thead>
@@ -340,34 +354,25 @@ export default function Estudiantes() {
                   <td className="px-4 py-3"><IndicadoresSalud ficha={e.ficha} /></td>
                   <td className="px-4 py-3"><EstadoBadge activo={e.activo} /></td>
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-0.5 opacity-70 transition-opacity group-hover:opacity-100">
-                      <button
-                        type="button"
+                    <div className="flex items-center gap-0.5">
+                      <BotonIcono
+                        icono={Eye}
+                        etiqueta={`Ver expediente de ${nombreCompleto(e)}`}
+                        color="#e58fa8"
                         onClick={() => setModal({ tipo: 'ver', estudiante: e })}
-                        title="Ver expediente"
-                        aria-label={`Ver expediente de ${nombreCompleto(e)}`}
-                        className="rounded-lg p-1.5 text-gray-400 transition-all hover:bg-brand/10 hover:text-brand-soft"
-                      >
-                        <Eye size={14} />
-                      </button>
-                      <button
-                        type="button"
+                      />
+                      <BotonIcono
+                        icono={Pencil}
+                        etiqueta={`Editar a ${nombreCompleto(e)}`}
+                        color="#F59E0B"
                         onClick={() => { setAviso(''); setModal({ tipo: 'editar', estudiante: e }); }}
-                        title="Editar"
-                        aria-label={`Editar a ${nombreCompleto(e)}`}
-                        className="rounded-lg p-1.5 text-gray-400 transition-all hover:bg-[#F59E0B]/10 hover:text-[#F59E0B]"
-                      >
-                        <Pencil size={14} />
-                      </button>
-                      <button
-                        type="button"
+                      />
+                      <BotonIcono
+                        icono={ClipboardPlus}
+                        etiqueta={`Matricular a ${nombreCompleto(e)}`}
+                        color="#10B981"
                         onClick={() => { setAviso(''); setModal({ tipo: 'matricular', estudiante: e }); }}
-                        title="Matricular"
-                        aria-label={`Matricular a ${nombreCompleto(e)}`}
-                        className="rounded-lg p-1.5 text-gray-400 transition-all hover:bg-[#10B981]/10 hover:text-[#10B981]"
-                      >
-                        <ClipboardPlus size={14} />
-                      </button>
+                      />
                     </div>
                   </td>
                 </tr>

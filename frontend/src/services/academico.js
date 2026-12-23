@@ -41,7 +41,9 @@ export async function cargarAcademico() {
     ...a,
     asignatura: asignaturaPorId[a.id_asignatura]?.nombre || '—',
     docente: docentePorId[a.id_docente] ? `${docentePorId[a.id_docente].nombres} ${docentePorId[a.id_docente].apellidos}` : '—',
+    docenteInactivo: docentePorId[a.id_docente]?.activo === false,
     idGrado: seccionPorId[a.id_seccion]?.id_grado,
+    seccion: seccionPorId[a.id_seccion]?.nombre.trim() || '—',
   }));
 
   return {

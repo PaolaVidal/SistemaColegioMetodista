@@ -1,4 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent, render, screen, waitFor,
+} from '@testing-library/react';
 import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
@@ -19,11 +21,14 @@ describe('App', () => {
     useAuthStore.setState({ usuario: null, estado: 'verificando' });
   });
 
-  it('shows the login page when there is no active session', async () => {
+  it('shows the welcome screen first and then the login page when there is no active session', async () => {
     obtenerUsuarioActual.mockRejectedValue(new Error('401'));
     window.history.pushState({}, '', '/');
 
     render(<App />);
+
+    expect(await screen.findByText('Proverbios 22:6')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: /Ingresar al sistema/ }));
 
     expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument();
     expect(screen.getByLabelText('Correo o nombre de usuario')).toBeInTheDocument();

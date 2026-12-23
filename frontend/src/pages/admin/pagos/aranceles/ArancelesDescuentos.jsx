@@ -5,10 +5,13 @@ import {
   BadgePercent, Calendar, Lock, Pencil, Plus, Tag, Trash2,
 } from 'lucide-react';
 import Alerta from '../../../../components/ui/Alerta';
+import BotonIcono from '../../../../components/ui/BotonIcono';
 import Buscador from '../../../../components/ui/Buscador';
 import Cargando from '../../../../components/ui/Cargando';
 import ConfirmDialog from '../../../../components/ui/ConfirmDialog';
 import SelectFiltro from '../../../../components/ui/SelectFiltro';
+import ThOrden from '../../../../components/ui/ThOrden';
+import useOrden from '../../../../hooks/useOrden';
 import {
   TIPOS_COBRO, cargarAranceles, eliminarArancel, eliminarDescuento,
 } from '../../../../services/aranceles';
@@ -17,31 +20,33 @@ import { dinero, nombreCiclo, nombreCompleto } from '../../../../utils/formato';
 import ArancelModal from './ArancelModal';
 import DescuentoModal from './DescuentoModal';
 
-function Encabezado({ columnas }) {
+// Valor por el que se ordena cada columna, según la pestaña.
+const VALORES_ARANCELES = {
+  Concepto: (a) => a.nombre_concepto,
+  Tipo: (a) => TIPOS_COBRO[a.tipo_cobro] || a.tipo_cobro,
+  Monto: (a) => Number(a.monto_estandar),
+  Vence: (a) => a.dia_vencimiento_mes,
+  Mora: (a) => Number(a.recargo_mora),
+  Ciclo: (a) => a.ciclo?.fecha_inicio,
+  Cuentas: (a) => a.cuentas,
+  Descuentos: (a) => a.descuentos,
+};
+const VALORES_DESCUENTOS = {
+  Estudiante: (d) => d.estudiante && nombreCompleto(d.estudiante),
+  Arancel: (d) => d.arancel?.nombre_concepto,
+  'Monto normal': (d) => Number(d.arancel?.monto_estandar),
+  Descuento: (d) => Number(d.porcentaje_descuento),
+  Pagará: (d) => Number(d.monto_fijo_ajustado),
+  Motivo: (d) => d.motivo,
+};
+
+function Encabezado({ columnas, tabla }) {
   return (
     <thead>
       <tr className="border-b border-line bg-base">
-        {columnas.map((h) => <th key={h} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400">{h}</th>)}
+        {columnas.map((h) => <ThOrden key={h} columna={h} tabla={tabla} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />)}
       </tr>
     </thead>
-  );
-}
-
-function BotonAccion({
-  titulo, onClick, peligro = false, deshabilitado = false, children,
-}) {
-  return (
-    <button
-      type="button"
-      title={titulo}
-      aria-label={titulo}
-      onClick={onClick}
-      disabled={deshabilitado}
-      className={`rounded-lg p-1.5 text-gray-400 transition-all disabled:cursor-not-allowed disabled:opacity-30
-        ${peligro ? 'hover:bg-[#EF4444]/10 hover:text-[#EF4444]' : 'hover:bg-[#F59E0B]/10 hover:text-[#F59E0B]'}`}
-    >
-      {children}
-    </button>
   );
 }
 
@@ -68,6 +73,7 @@ export default function ArancelesDescuentos({ vista, onCambio }) {
   const [modal, setModal] = useState(null); // { tipo: 'arancel' | 'descuento', registro }
   const [eliminando, setEliminando] = useState(null); // { tipo, registro, pagos? }
   const [procesando, setProcesando] = useState(false);
+  const tabla = useOrden();
 
   const cargar = useCallback(async () => {
     try {
@@ -161,12 +167,12 @@ export default function ArancelesDescuentos({ vista, onCambio }) {
           <table className="w-full text-xs">
             {esAranceles ? (
               <>
-                <Encabezado columnas={['Concepto', 'Tipo', 'Monto', 'Vence', 'Mora', 'Ciclo', 'Cuentas', 'Descuentos', 'Acciones']} />
+                <Encabezado tabla={tabla} columnas={['Concepto', 'Tipo', 'Monto', 'Vence', 'Mora', 'Ciclo', 'Cuentas', 'Descuentos', 'Acciones']} />
                 <tbody>
                   {aranceles.length === 0 && (
                     <tr><td colSpan={9} className="px-4 py-14 text-center text-sm text-gray-500"><Tag size={32} className="mx-auto mb-3 text-gray-700" />Sin aranceles</td></tr>
                   )}
-                  {aranceles.map((a) => (
+                  {tabla.ordenar(aranceles, VALORES_ARANCELES).map((a) => (
                     <tr key={a.id} className="group border-b border-line hover:bg-line/50">
                       <td className="px-4 py-3 font-display font-semibold text-white">
                         {a.nombre_concepto}
@@ -184,18 +190,14 @@ export default function ArancelesDescuentos({ vista, onCambio }) {
                       <td className="px-4 py-3 text-gray-300">{a.cuentas}</td>
                       <td className="px-4 py-3 text-gray-300">{a.descuentos}</td>
                       <td className="px-4 py-3">
-                        <div className="flex gap-0.5 opacity-70 group-hover:opacity-100">
-                          <BotonAccion titulo={`Editar ${a.nombre_concepto}`} onClick={() => { setAviso(''); setModal({ tipo: 'arancel', registro: a }); }}>
-                            <Pencil size={14} />
-                          </BotonAccion>
+                        <div className="flex items-center gap-0.5">
+                          <BotonIcono icono={Pencil} etiqueta={`Editar ${a.nombre_concepto}`} color="#F59E0B" onClick={() => { setAviso(''); setModal({ tipo: 'arancel', registro: a }); }} />
                           {a.protegido ? (
                             <span title="Arancel base del sistema: no se puede eliminar" className="p-1.5 text-gray-600">
                               <Lock size={14} />
                             </span>
                           ) : (
-                            <BotonAccion titulo={`Eliminar ${a.nombre_concepto}`} peligro onClick={() => setEliminando({ tipo: 'arancel', registro: a })}>
-                              <Trash2 size={14} />
-                            </BotonAccion>
+                            <BotonIcono icono={Trash2} etiqueta={`Eliminar ${a.nombre_concepto}`} color="#EF4444" onClick={() => setEliminando({ tipo: 'arancel', registro: a })} />
                           )}
                         </div>
                       </td>
@@ -205,7 +207,7 @@ export default function ArancelesDescuentos({ vista, onCambio }) {
               </>
             ) : (
               <>
-                <Encabezado columnas={['Estudiante', 'Arancel', 'Monto normal', 'Descuento', 'Pagará', 'Motivo', 'Acciones']} />
+                <Encabezado tabla={tabla} columnas={['Estudiante', 'Arancel', 'Monto normal', 'Descuento', 'Pagará', 'Motivo', 'Acciones']} />
                 <tbody>
                   {descuentos.length === 0 && (
                     <tr>
@@ -214,7 +216,7 @@ export default function ArancelesDescuentos({ vista, onCambio }) {
                       </td>
                     </tr>
                   )}
-                  {descuentos.map((d) => (
+                  {tabla.ordenar(descuentos, VALORES_DESCUENTOS).map((d) => (
                     <tr key={d.id} className="group border-b border-line hover:bg-line/50">
                       <td className="px-4 py-3">
                         <p className="font-display font-semibold text-white">{nombreCompleto(d.estudiante)}</p>
@@ -226,13 +228,9 @@ export default function ArancelesDescuentos({ vista, onCambio }) {
                       <td className="px-4 py-3 font-semibold text-white">{dinero(d.monto_fijo_ajustado)}</td>
                       <td className="max-w-56 px-4 py-3 text-gray-400">{d.motivo}</td>
                       <td className="px-4 py-3">
-                        <div className="flex gap-0.5 opacity-70 group-hover:opacity-100">
-                          <BotonAccion titulo="Editar descuento" onClick={() => { setAviso(''); setModal({ tipo: 'descuento', registro: d }); }}>
-                            <Pencil size={14} />
-                          </BotonAccion>
-                          <BotonAccion titulo="Eliminar descuento" peligro onClick={() => setEliminando({ tipo: 'descuento', registro: d })}>
-                            <Trash2 size={14} />
-                          </BotonAccion>
+                        <div className="flex items-center gap-0.5">
+                          <BotonIcono icono={Pencil} etiqueta="Editar descuento" color="#F59E0B" onClick={() => { setAviso(''); setModal({ tipo: 'descuento', registro: d }); }} />
+                          <BotonIcono icono={Trash2} etiqueta="Eliminar descuento" color="#EF4444" onClick={() => setEliminando({ tipo: 'descuento', registro: d })} />
                         </div>
                       </td>
                     </tr>
@@ -247,6 +245,7 @@ export default function ArancelesDescuentos({ vista, onCambio }) {
       {modal?.tipo === 'arancel' && (
         <ArancelModal
           arancel={modal.registro}
+          aranceles={datos.aranceles}
           ciclos={datos.ciclos}
           cicloActivo={datos.cicloActivo}
           onClose={() => setModal(null)}

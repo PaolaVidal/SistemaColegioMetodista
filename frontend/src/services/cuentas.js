@@ -36,10 +36,12 @@ export function cuentaVacia() {
 }
 
 // conCorreo = false cuando la cuenta usa el correo de la persona (estudiante) en lugar de uno propio.
+// El correo propio (responsable) es opcional: sin él se inicia sesión con el nombre de usuario.
 export function validarCuenta(form, quien = 'del estudiante', conCorreo = true) {
   if (!form.crearUsuario) return '';
   if (!form.usuario_nombre.trim()) return 'Espere a que se genere el nombre de usuario o escriba uno.';
-  if (conCorreo && !/^\S+@\S+\.\S+$/.test(form.usuario_correo.trim())) return `Ingrese un correo válido para la cuenta ${quien}.`;
+  const correo = form.usuario_correo.trim();
+  if (conCorreo && correo && !/^\S+@\S+\.\S+$/.test(correo)) return `El correo de la cuenta ${quien} no es válido.`;
   if (form.usuario_contrasena.length < LARGO_CONTRASENA) return 'La contraseña de la cuenta debe tener al menos 8 caracteres.';
   return '';
 }
@@ -47,7 +49,7 @@ export function validarCuenta(form, quien = 'del estudiante', conCorreo = true) 
 export function datosCuenta(form, conCorreo = true) {
   if (!form.crearUsuario) return null;
   const datos = { nombre_usuario: form.usuario_nombre.trim(), contrasena: form.usuario_contrasena };
-  if (conCorreo) datos.correo = form.usuario_correo.trim();
+  if (conCorreo) datos.correo = form.usuario_correo.trim() || null;
   return datos;
 }
 
@@ -58,6 +60,6 @@ export async function sugerirNombreUsuario(nombres, apellidos) {
 
 // Copia las credenciales al portapapeles para entregarlas al estudiante o responsable.
 export function copiarCredenciales({ usuario, correo, contrasena }) {
-  const texto = `Usuario: ${usuario}\nCorreo de acceso: ${correo}\nContraseña: ${contrasena}`;
+  const texto = [`Usuario: ${usuario}`, correo && `Correo de acceso: ${correo}`, `Contraseña: ${contrasena}`].filter(Boolean).join('\n');
   return navigator.clipboard?.writeText(texto) ?? Promise.reject(new Error('Sin portapapeles'));
 }

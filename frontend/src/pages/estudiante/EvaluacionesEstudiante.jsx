@@ -8,7 +8,8 @@ import Pill from '../../components/ui/Pill';
 import SelectFiltro from '../../components/ui/SelectFiltro';
 import StatCard from '../../components/ui/StatCard';
 import {
-  colorNota, formatoNota, nivelNota, nombrePeriodo, promedio, promedioPonderado,
+  EXAMEN, RECUPERACION, colorNota, formatoNota, nivelNota, nombrePeriodo, notaConRecuperacion, promedio,
+  promedioPonderado,
 } from '../../utils/notas';
 import {
   SelectorCicloEstudiante, SinMatricula, Vacio, usePortalEstudiante,
@@ -35,18 +36,25 @@ export default function EvaluacionesEstudiante() {
   const actual = periodo ?? (conEvaluaciones[conEvaluaciones.length - 1] || 1);
   const notaDe = Object.fromEntries(notas.map((n) => [n.idEvaluacion, n.nota]));
 
-  const delPeriodo = evaluaciones.filter((e) => e.periodo === actual);
+  // La recuperación solo aparece para quien la presentó (reprobó el período) y no suma peso propio.
+  const delPeriodo = evaluaciones
+    .filter((e) => e.periodo === actual && (e.bloque !== RECUPERACION || notaDe[e.id] !== undefined));
   const grupos = clases
     .filter((c) => !idClase || String(c.id) === idClase)
     .map((c) => {
       const lista = delPeriodo.filter((e) => e.id_asignacion_curso === c.id);
       const calificadas = lista.filter((e) => notaDe[e.id] !== undefined);
+      const conPeso = (x) => x.filter((e) => e.bloque !== RECUPERACION);
+      const recuperacion = lista.find((e) => e.bloque === RECUPERACION);
       return {
         clase: c,
         lista,
-        promedio: promedioPonderado(calificadas.map((e) => ({ nota: notaDe[e.id], ponderacion: e.ponderacion }))),
-        pesoEvaluado: calificadas.reduce((s, e) => s + e.ponderacion, 0),
-        pesoTotal: lista.reduce((s, e) => s + e.ponderacion, 0),
+        recuperacion: recuperacion ? notaDe[recuperacion.id] : undefined,
+        promedio: promedioPonderado(calificadas.map((e) => ({
+          nota: notaDe[e.id], ponderacion: e.ponderacion, bloque: e.bloque,
+        }))),
+        pesoEvaluado: conPeso(calificadas).reduce((s, e) => s + e.ponderacion, 0),
+        pesoTotal: conPeso(lista).reduce((s, e) => s + e.ponderacion, 0),
       };
     });
   const todas = grupos.flatMap((g) => g.lista);
@@ -66,7 +74,7 @@ export default function EvaluacionesEstudiante() {
               className={`rounded-lg px-4 py-2 font-display text-xs font-semibold transition-all
                 ${actual === p ? 'bg-brand text-white' : 'text-gray-500 hover:text-gray-300'}`}
             >
-              {nombrePeriodo(p, total)}
+              {nombrePeriodo(p)}
             </button>
           ))}
         </div>
@@ -94,7 +102,7 @@ export default function EvaluacionesEstudiante() {
       </div>
 
       {todas.length === 0 ? (
-        <Vacio icono={ClipboardCheck} titulo={`Sin evaluaciones en ${nombrePeriodo(actual, total)}`} detalle="Sus docentes aún no han creado evaluaciones para este período." />
+        <Vacio icono={ClipboardCheck} titulo={`Sin evaluaciones en ${nombrePeriodo(actual)}`} detalle="Sus docentes aún no han creado evaluaciones para este período." />
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {grupos.filter((g) => g.lista.length > 0).map((g) => {
@@ -116,11 +124,16 @@ export default function EvaluacionesEstudiante() {
                 <div className="divide-y divide-line">
                   {g.lista.map((e) => {
                     const nota = notaDe[e.id];
+                    let detalle = `Vale ${e.ponderacion}% del período`;
+                    if (e.bloque === RECUPERACION) detalle = 'Se promedia con el examen del período';
+                    else if (e.bloque === EXAMEN && nota !== undefined && g.recuperacion !== undefined) {
+                      detalle = `Vale ${e.ponderacion}% · con recuperación cuenta ${formatoNota(notaConRecuperacion(nota, g.recuperacion))}`;
+                    }
                     return (
                       <div key={e.id} className="flex items-center gap-3 px-5 py-3">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-xs font-semibold text-white">{e.nombre}</p>
-                          <p className="text-[10px] text-gray-500">{`Vale ${e.ponderacion}% del período`}</p>
+                          <p className="text-[10px] text-gray-500">{detalle}</p>
                         </div>
                         {nota === undefined
                           ? <Pill color="#F59E0B" icono={Clock}>Pendiente de calificar</Pill>

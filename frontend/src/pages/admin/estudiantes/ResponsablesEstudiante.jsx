@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   Plus, Star, UserPlus, X,
 } from 'lucide-react';
+import BotonIcono from '../../../components/ui/BotonIcono';
 import Buscador from '../../../components/ui/Buscador';
 import Cargando from '../../../components/ui/Cargando';
 import { mensajeError } from '../../../services/api';
@@ -87,14 +88,12 @@ export default function ResponsablesEstudiante({
           >
             <Star size={10} fill={r.es_contacto_principal ? 'currentColor' : 'none'} />Contacto principal
           </button>
-          <button
-            type="button"
+          <BotonIcono
+            icono={X}
+            etiqueta={`Quitar a ${nombreCompleto(r)}`}
+            color="#EF4444"
             onClick={() => onChange(seleccionados.filter((x) => x.id !== r.id))}
-            aria-label={`Quitar a ${nombreCompleto(r)}`}
-            className="rounded-lg p-1 text-gray-500 hover:bg-[#EF4444]/10 hover:text-[#EF4444]"
-          >
-            <X size={13} />
-          </button>
+          />
         </div>
       ))}
 

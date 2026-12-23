@@ -111,6 +111,11 @@ class ResourcePolicy
     public function aplicarAlcance(Builder $consulta, Usuario $usuario, string $tabla): Builder
     {
         $rol = $this->rol($usuario);
+        // Cada rol ve solo los anuncios dirigidos a todos o a su rol; el administrador los ve todos.
+        if ($tabla === 'anuncios' && $rol !== 'administrador') {
+            return $consulta->where(fn ($q) => $q->where('anuncios.destinatarios', 'todos')
+                ->orWhereRaw("? = ANY(string_to_array(anuncios.destinatarios, ','))", [$rol]));
+        }
         if ($rol === 'administrador' || $rol === 'secretaria') {
             return $consulta;
         }
@@ -142,8 +147,10 @@ class ResourcePolicy
                 'evaluaciones' => $consulta->whereIn('evaluaciones.id_asignacion_curso', $asignaciones()),
                 'asistencias', 'tareas', 'horarios', 'planificaciones' => $consulta->whereIn($tabla.'.id_asignacion_curso', $asignaciones()),
                 'notificaciones' => $consulta->where('notificaciones.id_usuario_destino', $usuario->id),
+                // Deméritos: solo los de estudiantes de sus secciones (los registre él u otro usuario).
+                'demeritos' => $consulta->whereIn('demeritos.id_estudiante', $estudiantes()),
                 // La configuración de períodos no es sensible: el docente la necesita para sus evaluaciones.
-                'demeritos', 'anuncios', 'periodos_grado' => $consulta,
+                'anuncios', 'periodos_grado' => $consulta,
                 default => $consulta->whereRaw('1 = 0'),
             };
         }
@@ -189,6 +196,7 @@ class ResourcePolicy
             'evaluaciones', 'asistencias', 'tareas', 'planificaciones' => 'id_asignacion_curso',
             'calificaciones' => 'id_evaluacion',
             'documentos_docentes' => 'id_docente',
+            'demeritos' => 'id_estudiante',
             default => null,
         };
         if ($relacion === null) {
@@ -198,6 +206,7 @@ class ResourcePolicy
         abort_if($destino === null, 403, 'El registro requiere una relación autorizada.');
         $tablaDestino = match ($relacion) {
             'id_evaluacion' => 'evaluaciones',
+            'id_estudiante' => 'estudiantes',
             'id_docente' => 'docente',
             default => 'asignaciones_cursos',
         };

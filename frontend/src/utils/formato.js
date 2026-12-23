@@ -59,4 +59,18 @@ export function formatoTelefono(valor = '') {
   return digitos.length > 4 ? `${digitos.slice(0, 4)}-${digitos.slice(4)}` : digitos;
 }
 
-export const MASCARAS = { dui: formatoDui, telefono: formatoTelefono };
+// NIP del docente: 9 letras, números o guiones, igual que App\Support\Formatos.
+export const PATRON_NIP = /^[A-Z0-9-]{9}$/;
+
+export function formatoNip(valor = '') {
+  return String(valor).toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 9);
+}
+
+export const MASCARAS = { dui: formatoDui, telefono: formatoTelefono, nip: formatoNip };
+
+// Texto sin tildes, mayúsculas ni espacios de más, para saber si dos nombres son el mismo.
+export function claveTexto(texto) {
+  return String(texto ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+    .trim()
+    .replace(/\s+/g, ' ');
+}

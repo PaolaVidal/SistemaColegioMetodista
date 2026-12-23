@@ -1,18 +1,23 @@
 import {
   useCallback, useEffect, useMemo, useState,
 } from 'react';
+import { useBlocker } from 'react-router-dom';
 import {
-  Edit3, Eye, GripVertical, Layers, Trash2, User,
+  Edit3, Eye, GraduationCap, GripVertical, Layers, Trash2, User,
 } from 'lucide-react';
 import Alerta from '../../../components/ui/Alerta';
 import Cargando from '../../../components/ui/Cargando';
+import ConfirmDialog from '../../../components/ui/ConfirmDialog';
+import Desplegable from '../../../components/ui/Desplegable';
 import SelectFiltro from '../../../components/ui/SelectFiltro';
 import { mensajeError } from '../../../services/api';
 import {
   DURACION_CLASE, aHora, cargarHorarios, crearBloque, eliminarBloque, intercambiarBloques, mensajeHorario, minutos,
   moverBloque, reemplazarAsignacion,
 } from '../../../services/horarios';
+import useAuthStore from '../../../store/authStore';
 import { nombreCiclo } from '../../../utils/formato';
+import EnlaceAsignarDocente from '../docentes/EnlaceAsignarDocente';
 import AvisoConflicto from './AvisoConflicto';
 import BloqueModal from './BloqueModal';
 import explicarConflicto from './conflictos';
@@ -61,6 +66,11 @@ export default function Horarios() {
   const [sobrePapelera, setSobrePapelera] = useState(false);
   const [guardando, setGuardando] = useState(false);
 
+  // Con la edición activa se confirma antes de ir a otra pantalla (salvo que la sesión haya terminado).
+  const salida = useBlocker(({ currentLocation, nextLocation }) => edicion
+    && currentLocation.pathname !== nextLocation.pathname
+    && useAuthStore.getState().estado === 'autenticado');
+
   const cargar = useCallback(async () => {
     try {
       const resultado = await cargarHorarios();
@@ -89,6 +99,8 @@ export default function Horarios() {
     ? String(a.id_seccion) === idSeccion : String(a.id_docente) === idDocente));
   const horas = visibles.reduce((s, b) => s + (minutos(b.fin) - minutos(b.inicio)) / 60, 0);
   const seccionActual = datos.secciones.find((s) => String(s.id) === idSeccion);
+  const grados = [...new Map(datos.secciones.map((s) => [s.id_grado, s.grado])).entries()];
+  const seccionesDelGrado = datos.secciones.filter((s) => s.id_grado === seccionActual?.id_grado);
   const docenteActual = datos.docentes.find((d) => String(d.id) === idDocente);
   const titulo = vista === 'seccion'
     ? `${seccionActual?.grado || ''} — Sec. ${seccionActual?.nombre?.trim() || ''}`
@@ -102,6 +114,13 @@ export default function Horarios() {
   // Revisa todos los horarios (no solo los visibles): sección y docente.
   function revisar(asignacion, rango, excluir = []) {
     return explicarConflicto(datos.bloques, asignacion, rango, excluir, vista);
+  }
+
+  // Al cambiar de grado se conserva la letra de la sección si existe allí; si no, se toma la primera.
+  function cambiarGrado(idGrado) {
+    const opciones = datos.secciones.filter((s) => String(s.id_grado) === idGrado);
+    const misma = opciones.find((s) => s.nombre.trim() === seccionActual?.nombre.trim());
+    setIdSeccion(String((misma || opciones[0]).id));
   }
 
   function mostrarConflicto(explicacion, pista = '') {
@@ -274,19 +293,41 @@ export default function Horarios() {
           ))}
         </div>
         {vista === 'seccion' ? (
-          <SelectFiltro id="horario-seccion" etiqueta="Sección" icono={Layers} valor={idSeccion} onChange={setIdSeccion}>
-            {datos.secciones.map((s) => <option key={s.id} value={s.id}>{`${s.grado} — Sección ${s.nombre.trim()}`}</option>)}
-          </SelectFiltro>
+          <>
+            <Desplegable
+              id="horario-grado"
+              etiqueta="Grado"
+              icono={GraduationCap}
+              valor={String(seccionActual?.id_grado ?? '')}
+              onChange={cambiarGrado}
+              opciones={grados.map(([id, nombre]) => ({ valor: String(id), texto: nombre }))}
+              sinVacio
+            />
+            <Desplegable
+              id="horario-seccion"
+              etiqueta="Sección"
+              icono={Layers}
+              valor={idSeccion}
+              onChange={setIdSeccion}
+              opciones={seccionesDelGrado.map((s) => ({ valor: String(s.id), texto: `Sección ${s.nombre.trim()}` }))}
+              sinVacio
+            />
+          </>
         ) : (
           <SelectFiltro id="horario-docente" etiqueta="Docente" icono={User} valor={idDocente} onChange={setIdDocente}>
             {datos.docentes.map((d) => <option key={d.id} value={d.id}>{`${d.nombres} ${d.apellidos}`}</option>)}
           </SelectFiltro>
         )}
         {guardando && <span className="text-xs text-gray-500">Guardando cambios...</span>}
+        <EnlaceAsignarDocente
+          className="ml-auto"
+          idDocente={vista === 'docente' ? docenteActual?.id : undefined}
+          idSeccion={vista === 'seccion' ? seccionActual?.id : undefined}
+        />
         <button
           type="button"
           onClick={() => setEdicion(!edicion)}
-          className={`ml-auto flex items-center gap-2 rounded-lg px-4 py-2 font-display text-xs font-semibold transition-all
+          className={`flex items-center gap-2 rounded-lg px-4 py-2 font-display text-xs font-semibold transition-all
             ${edicion ? 'bg-[#F59E0B] text-white' : 'border border-line text-gray-300 hover:bg-line'}`}
         >
           {edicion ? <Eye size={13} /> : <Edit3 size={13} />}
@@ -323,7 +364,11 @@ export default function Horarios() {
                 <p className="mt-0.5 text-[10px] text-gray-500">Suéltala en un espacio libre o sobre un bloque para reemplazarlo</p>
               </div>
               <div className="max-h-72 space-y-1.5 overflow-y-auto p-2">
-                {asignacionesVista.length === 0 && <p className="p-2 text-[11px] text-gray-600">Sin asignaturas asignadas en este ciclo</p>}
+                {asignacionesVista.length === 0 && (
+                  <p className="p-2 text-[11px] text-gray-500">
+                    Sin asignaturas asignadas en este ciclo. Use «Asignar asignatura a docente» para agregarlas.
+                  </p>
+                )}
                 {asignacionesVista.map((a) => (
                   <FichaPaleta
                     key={a.id}
@@ -407,6 +452,15 @@ export default function Horarios() {
           bloques={datos.bloques}
           onClose={() => setModal(null)}
           onGuardado={alGuardar}
+        />
+      )}
+      {salida.state === 'blocked' && (
+        <ConfirmDialog
+          titulo="¿Salir de la edición del horario?"
+          mensaje="Está editando el horario. Los cambios que ya hizo están guardados; si continúa, se cerrará la edición."
+          textoConfirmar="Salir de horarios"
+          onConfirm={() => salida.proceed()}
+          onCancel={() => salida.reset()}
         />
       )}
       {previaAbierta && (

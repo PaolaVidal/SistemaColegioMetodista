@@ -48,7 +48,7 @@ export default function CuentaAcceso({
         <div>
           <p className="font-semibold text-[#10B981]">Ya tiene una cuenta de usuario</p>
           <p className="mt-0.5 text-gray-400">
-            {vinculada?.nombre_usuario ? `${vinculada.nombre_usuario} · ${vinculada.correo}` : 'Cargando datos de la cuenta...'}
+            {vinculada?.nombre_usuario ? `${vinculada.nombre_usuario} · ${vinculada.correo || 'sin correo'}` : 'Cargando datos de la cuenta...'}
             {' — '}la contraseña y el estado se gestionan desde Usuarios.
           </p>
         </div>
@@ -175,7 +175,7 @@ export default function CuentaAcceso({
                 : 'Escriba el correo electrónico del estudiante en «Datos personales»: es el mismo con el que iniciará sesión.'}
             </p>
           ) : (
-            <Field id="usuario_correo" etiqueta="Correo de acceso (con este se inicia sesión) *" ancho={2}>
+            <Field id="usuario_correo" etiqueta="Correo de acceso (opcional)" ancho={2}>
               <input
                 id="usuario_correo"
                 type="email"
@@ -185,6 +185,9 @@ export default function CuentaAcceso({
                 onChange={(e) => cambiar('usuario_correo', e.target.value)}
                 placeholder="correo@ejemplo.com"
               />
+              <p className="mt-1 text-[10px] text-gray-500">
+                Sin correo inicia sesión con el nombre de usuario, pero no recibirá los avisos del colegio por correo.
+              </p>
             </Field>
           )}
           <p className="col-span-2 flex items-center gap-1.5 text-[11px] text-gray-500">

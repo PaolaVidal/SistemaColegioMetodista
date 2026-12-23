@@ -39,6 +39,27 @@ class ArancelesDescuentosTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_las_cuentas_pasan_a_vencido_al_consultarlas_sin_enviar_avisos(): void
+    {
+        $arancel = $this->arancel('Mensualidad', 100, 'mensual');
+        DB::table('aranceles_base')->where('id', $arancel)->update(['recargo_mora' => 10]);
+        $estudiante = $this->estudiante('ARA0000009');
+        $cuenta = fn (string $vence, float $saldo) => DB::table('cuentas_por_cobrar')->insertGetId([
+            'id_estudiante' => $estudiante, 'id_arancel' => $arancel, 'concepto' => "Cuota {$vence}", 'monto_original' => 100, 'monto_mora' => 0,
+            'saldo_pendiente' => $saldo, 'fecha_emision' => '2026-01-15', 'fecha_vencimiento' => $vence, 'estado' => 'pendiente',
+        ]);
+        [$ayer, $hoy] = [$cuenta('2026-03-04', 40), $cuenta('2026-03-05', 100)];
+        $avisos = DB::table('notificaciones')->count();
+
+        // Dos consultas: el recargo se suma una sola vez y respeta el saldo que ya tenía.
+        $this->getJson('/api/cuentas-por-cobrar')->assertOk();
+        $this->getJson("/api/cuentas-por-cobrar/{$ayer}")->assertOk()->assertJsonPath('estado', 'vencido');
+        $vencida = DB::table('cuentas_por_cobrar')->where('id', $ayer)->first();
+        $this->assertEquals([10, 50], [$vencida->monto_mora, $vencida->saldo_pendiente]);
+        $this->getJson("/api/cuentas-por-cobrar/{$hoy}")->assertOk()->assertJsonPath('estado', 'pendiente');
+        $this->assertSame($avisos, DB::table('notificaciones')->count());
+    }
+
     public function test_matricula_genera_cuotas_con_descuento_y_el_descuento_afecta_las_pendientes(): void
     {
         $mensualidad = $this->arancel('Mensualidad', 100, 'mensual');
@@ -122,6 +143,27 @@ class ArancelesDescuentosTest extends TestCase
         $this->deleteJson("/api/aranceles-base/{$extra}?confirmar_pagos=1")->assertNoContent();
         $this->assertDatabaseMissing('aranceles_base', ['id' => $extra]);
         $this->assertDatabaseMissing('cuentas_por_cobrar', ['id' => $cuenta]);
+    }
+
+    public function test_no_se_guarda_un_arancel_repetido_en_el_mismo_ciclo(): void
+    {
+        $matricula = $this->arancel('Matrícula', 40, 'unico');
+        $datos = fn (string $concepto, ?int $ciclo = null) => [
+            'id_ciclo' => $ciclo ?? $this->ciclo, 'nombre_concepto' => $concepto, 'monto_estandar' => 25,
+            'dia_vencimiento_mes' => 10, 'recargo_mora' => 0, 'tipo_cobro' => 'unico',
+        ];
+        foreach (['Matrícula', 'MATRICULA', '  matrícula '] as $repetido) {
+            $this->postJson('/api/aranceles-base', $datos($repetido))->assertUnprocessable()->assertJsonValidationErrors('nombre_concepto');
+        }
+        $uniforme = $this->postJson('/api/aranceles-base', $datos('Uniforme'))->assertCreated()->json('id');
+
+        // Al editar tampoco se puede tomar el nombre de otro, pero sí conservar el propio.
+        $this->putJson("/api/aranceles-base/{$uniforme}", $datos('matricula'))->assertUnprocessable()->assertJsonValidationErrors('nombre_concepto');
+        $this->putJson("/api/aranceles-base/{$matricula}", ['nombre_concepto' => 'Matrícula', 'monto_estandar' => 45])->assertOk();
+
+        // El mismo concepto sí puede existir en otro ciclo.
+        $otro = DB::table('ciclos')->insertGetId(['fecha_inicio' => '2031-01-15', 'fecha_fin' => '2031-11-30', 'activo' => false]);
+        $this->postJson('/api/aranceles-base', $datos('Uniforme', $otro))->assertCreated();
     }
 
     private function arancel(string $concepto, float $monto, string $tipo, float $mora = 10): int

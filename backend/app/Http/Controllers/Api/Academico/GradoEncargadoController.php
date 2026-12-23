@@ -72,7 +72,7 @@ class GradoEncargadoController extends Controller
         $evaluaciones = DB::table('evaluaciones')
             ->whereIn('id_asignacion_curso', $idsAsignaciones)
             ->orderBy('periodo')
-            ->get(['id', 'id_asignacion_curso', 'nombre', 'ponderacion', 'periodo']);
+            ->get(['id', 'id_asignacion_curso', 'nombre', 'ponderacion', 'periodo', 'bloque']);
 
         $calificaciones = DB::table('calificaciones')
             ->whereIn('id_evaluacion', $evaluaciones->pluck('id'))

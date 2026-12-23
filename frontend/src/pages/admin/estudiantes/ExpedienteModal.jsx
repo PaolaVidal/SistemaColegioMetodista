@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
-  GraduationCap, Heart, KeyRound, Pencil, User, Users,
+  GraduationCap, Heart, KeyRound, Pencil, ShieldAlert, User, Users,
 } from 'lucide-react';
+import HistorialDemeritos from '../../../components/demeritos/HistorialDemeritos';
 import Alerta from '../../../components/ui/Alerta';
 import Boton from '../../../components/ui/Boton';
 import Cargando from '../../../components/ui/Cargando';
@@ -104,6 +105,10 @@ export default function ExpedienteModal({ estudiante, onClose, onEditar }) {
               </div>
             ))}
             <Dato etiqueta="¿Repite grado?" valor={ficha ? siNo(ficha.repite_grado, ficha.anio_grado_anterior) : null} ancho={2} />
+          </FormSection>
+
+          <FormSection titulo="Deméritos" icono={ShieldAlert}>
+            <div className="col-span-2"><HistorialDemeritos idEstudiante={estudiante.id} /></div>
           </FormSection>
 
           <FormSection titulo="Información de salud" icono={Heart}>

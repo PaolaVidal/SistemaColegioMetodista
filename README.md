@@ -69,10 +69,10 @@ Docker Compose:
 Notificaciones locales de pagos:
 - Al registrar un pago con `POST /api/pagos`, Laravel crea una notificación para cada responsable activo vinculado al estudiante y programa su envío en la cola después de confirmar la transacción.
 - El flujo `Colegio Metodista - correo por pago registrado` envía el mensaje a Mailpit. Se puede revisar en `http://localhost:8025`; Mailpit no entrega el mensaje a Internet.
-- El flujo se guarda en `n8n/pago-registrado.json`. Para importarlo en una instalación nueva: `docker compose exec n8n n8n import:workflow --input=/workflows/pago-registrado.json`, después `docker compose exec n8n n8n publish:workflow --id=colegiometodista-pago-registrado` y `docker compose restart n8n`.
+- El flujo se guarda en `n8n/pago-registrado.json`. `n8n/arranque.js` instala y activa todos los flujos de esa carpeta cada vez que inicia n8n; no hay que importarlos a mano. Para cambiarlos se edita el `.json` y se reinicia n8n.
 - Dentro de Docker, el worker llama a `http://n8n:5678/webhook/pago-registrado`. Para ejecutar Laravel fuera de Docker, configurar `N8N_PAYMENT_WEBHOOK_URL=http://127.0.0.1:5678/webhook/pago-registrado` en `backend/.env`.
 - La columna `estado_envio` queda como `enviado` cuando n8n confirma el flujo o `fallido` tras agotar tres intentos; el pago permanece registrado.
-- Para enviar correos reales, cambiar el nodo de Mailpit por un nodo de correo SMTP en n8n y configurar las credenciales del proveedor.
+- Para enviar correos reales, copiar `.env.example` como `.env` en la raíz, completar `SMTP_HOST`, `SMTP_USUARIO` y `SMTP_CLAVE`, y ejecutar `docker compose up -d n8n`. Sin esos datos, los correos quedan en Mailpit. Las direcciones `.test` de los datos de ejemplo siempre quedan en Mailpit.
 
 Seguridad y documentación:
 - [Implementación de seguridad, autenticación y auditoría](documentacion/Seguridad-autenticacion-auditoria.md): tokens con vencimiento, sesiones con CSRF, middleware por rol, historial inmutable de calificaciones y evidencias de pruebas.
@@ -83,13 +83,13 @@ Alertas de rendimiento académico:
 - El servicio `scheduler` compara los promedios cada minuto y detecta cambios hechos directamente en PostgreSQL o pgAdmin. Para forzar la revisión inmediatamente: `docker compose exec backend php artisan rendimiento:revisar`.
 - Si el promedio redondeado a dos decimales cruza de 5.00 o más a menos de 5.00, se crea una notificación para el estudiante y cada responsable activo vinculado. Si continúa bajo, no se repite; si se recupera y luego vuelve a bajar, se envía un nuevo aviso.
 - La tabla interna `alertas_rendimiento` guarda el último estado. Su migración toma los promedios existentes como punto de partida sin enviar correos retroactivos.
-- El flujo `n8n/bajo-rendimiento.json` se importa con `docker compose exec n8n n8n import:workflow --input=/workflows/bajo-rendimiento.json`, se publica con `docker compose exec n8n n8n publish:workflow --id=colegiometodista-bajo-rendimiento` y se aplica con `docker compose restart n8n`. Los mensajes de prueba aparecen en Mailpit.
+- El flujo está en `n8n/bajo-rendimiento.json` y se instala al iniciar n8n. Los mensajes de prueba aparecen en Mailpit.
 - Si Laravel se ejecuta fuera de Docker, configurar `N8N_ACADEMIC_WEBHOOK_URL=http://127.0.0.1:5678/webhook/bajo-rendimiento` en `backend/.env`.
 
 Avisos de mora y cola de notificaciones:
 - Las cuentas vencidas con saldo pendiente generan un aviso a cada responsable activo. La revisión diaria se ejecuta a las 08:00, hora de El Salvador. Mientras exista saldo vencido, se repite el aviso cada siete días; un pago total detiene los recordatorios.
 - Una cuenta creada o modificada desde la API con vencimiento anterior al día actual se revisa al guardarla. Las modificaciones directas en PostgreSQL se detectan en la revisión diaria. Para revisar de inmediato: `docker compose exec backend php artisan mora:revisar`.
-- El flujo está en `n8n/mora.json`; para una instalación nueva, importarlo con `docker compose exec n8n n8n import:workflow --input=/workflows/mora.json`, publicarlo con `docker compose exec n8n n8n publish:workflow --id=colegiometodista-mora` y reiniciar n8n.
+- El flujo está en `n8n/mora.json` y se instala al iniciar n8n.
 - `QUEUE_CONNECTION=database` almacena los trabajos en PostgreSQL. El servicio Docker `worker` procesa la cola `correos` con hasta tres intentos; `jobs` y `failed_jobs` permiten consultar el estado. Ver [documentación de notificaciones y colas](documentacion/Notificaciones-n8n-colas.md).
 
 CI/CD y pruebas:

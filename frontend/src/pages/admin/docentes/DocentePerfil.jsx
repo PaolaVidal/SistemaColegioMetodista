@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
-  BookOpen, Calendar, CheckCircle, Clock, CreditCard, Edit3, GraduationCap, Mail, Phone, Trash2, User, XCircle,
+  BookOpen, Calendar, CheckCircle, Clock, CreditCard, Edit3, GraduationCap, IdCard, Mail, Phone, Trash2, User,
+  UserX, XCircle,
 } from 'lucide-react';
 import { fechaCorta, iniciales, nombreCompleto } from '../../../utils/formato';
 import AsignacionesDocente from './AsignacionesDocente';
@@ -34,13 +35,15 @@ function Etiquetas({ titulo, valores, color }) {
 }
 
 export default function DocentePerfil({
-  docente, ciclo, secciones, asignaturas, asignacionesCiclo, procesando,
-  onEditar, onCambiarEstado, onEliminar, onCambio,
+  docente, atajo, ciclo, secciones, asignaturas, asignacionesCiclo, procesando,
+  onEditar, onCambiarEstado, onEliminar, onCambio, onReasignar,
 }) {
-  const [pestana, setPestana] = useState('perfil');
+  const [pestana, setPestana] = useState(atajo ? 'asignaturas' : 'perfil');
   const color = colorDocente(docente);
   const listaMaterias = materias(docente);
   const listaGrados = grados(docente);
+
+  const porReasignar = docente.asignaciones.length + docente.gradosACargo.length;
 
   const indicadores = [
     {
@@ -59,6 +62,7 @@ export default function DocentePerfil({
 
   const contacto = [
     { icono: User, etiqueta: 'DUI', valor: docente.dui },
+    { icono: IdCard, etiqueta: 'NIP', valor: docente.nip || 'Sin registrar' },
     { icono: Mail, etiqueta: 'Correo de usuario', valor: docente.correo || 'Sin usuario vinculado' },
     { icono: Phone, etiqueta: 'Teléfono', valor: docente.telefono },
     { icono: CreditCard, etiqueta: 'ISSS / AFP', valor: `${docente.numero_isss || '—'} / ${docente.afp || '—'}` },
@@ -81,7 +85,7 @@ export default function DocentePerfil({
               <p className="mt-0.5 text-[11px] text-gray-600">{codigoDocente(docente)}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span
               className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold"
               style={docente.activo ? { background: '#10B98120', color: '#10B981' } : { background: '#EF444420', color: '#EF4444' }}
@@ -109,15 +113,32 @@ export default function DocentePerfil({
             <button
               type="button"
               onClick={onEliminar}
-              aria-label="Eliminar docente"
-              title="Eliminar docente"
-              className="rounded-lg border border-line p-1.5 text-gray-600 transition-colors hover:border-[#EF4444]
-                hover:text-[#EF4444]"
+              className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-gray-400
+                transition-colors hover:border-[#EF4444] hover:text-[#EF4444]"
             >
-              <Trash2 size={14} />
+              <Trash2 size={12} />Eliminar
             </button>
           </div>
         </div>
+
+        {!docente.activo && porReasignar > 0 && (
+          <div
+            className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#F59E0B40] bg-[#F59E0B15]
+              px-3 py-2.5 text-xs text-[#F59E0B]"
+          >
+            <p className="flex items-center gap-2">
+              <UserX size={14} className="flex-shrink-0" />
+              {`Inactivo con clases: ${docente.asignaciones.length}, grados a cargo: ${docente.gradosACargo.length}.`}
+            </p>
+            <button
+              type="button"
+              onClick={() => onReasignar()}
+              className="rounded-lg bg-[#F59E0B] px-3 py-1.5 font-semibold text-black hover:opacity-90"
+            >
+              Reasignar a otro docente
+            </button>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {indicadores.map((item) => (
@@ -164,17 +185,20 @@ export default function DocentePerfil({
             ))}
             <Etiquetas titulo="Materias que imparte" valores={listaMaterias} color={color} />
             <Etiquetas titulo="Grados asignados" valores={listaGrados} />
+            {docente.gradosACargo.length > 0 && <Etiquetas titulo="Docente encargado de" valores={docente.gradosACargo} />}
           </div>
         )}
 
         {pestana === 'asignaturas' && (
           <AsignacionesDocente
             docente={docente}
+            atajo={atajo}
             ciclo={ciclo}
             secciones={secciones}
             asignaturas={asignaturas}
             asignacionesCiclo={asignacionesCiclo}
             onCambio={onCambio}
+            onReasignar={onReasignar}
           />
         )}
       </div>

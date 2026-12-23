@@ -13,13 +13,16 @@ import REPORTES from './definiciones';
 import VistaReporte from './VistaReporte';
 
 async function cargarCatalogo() {
-  const [{ ciclos, activo }, { secciones }, asignaturas, cuentas, matriculas, estudiantes] = await Promise.all([
+  const [
+    { ciclos, activo }, { secciones }, asignaturas, cuentas, matriculas, estudiantes, periodosGrado,
+  ] = await Promise.all([
     obtenerCicloActivo(),
     obtenerSeccionesConGrado(),
     obtenerTodos('asignaturas'),
     obtenerTodos('cuentas-por-cobrar'),
     obtenerTodos('matriculas'),
     obtenerTodos('estudiantes'),
+    obtenerTodos('periodos-grado'),
   ]);
   const seccionPorId = Object.fromEntries(secciones.map((s) => [s.id, s]));
   const estudiantePorId = Object.fromEntries(estudiantes.map((e) => [e.id, e]));
@@ -32,6 +35,7 @@ async function cargarCatalogo() {
     })),
     ciclos,
     cicloActivo: activo,
+    periodosGrado,
     grados: [...new Map(secciones.map((s) => [s.id_grado, s.grado])).entries()].sort((a, b) => a[0] - b[0]),
     nombresSeccion: [...new Set(secciones.map((s) => s.nombre.trim()))].sort(),
     asignaturas: asignaturas.map((a) => a.nombre).sort(),
@@ -258,7 +262,7 @@ export default function Reportes() {
             filtrosTexto={textoFiltros()}
             generado={generado}
             onNuevo={() => setEstado('configurando')}
-            onCsv={() => descargarCsv(`reporte-${definicion.id}-${new Date().toISOString().slice(0, 10)}.csv`, resultado.columnas, resultado.filas)}
+            onCsv={(filas) => descargarCsv(`reporte-${definicion.id}-${new Date().toISOString().slice(0, 10)}.csv`, resultado.columnas, filas)}
           />
         )}
       </div>

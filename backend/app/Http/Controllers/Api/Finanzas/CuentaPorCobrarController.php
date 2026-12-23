@@ -3,11 +3,28 @@
 namespace App\Http\Controllers\Api\Finanzas;
 
 use App\Http\Controllers\Api\Support\CrudController;
+use App\Services\CuentasCobroService;
 use App\Services\MoraNotificacionService;
+use Illuminate\Http\Request;
 
 class CuentaPorCobrarController extends CrudController
 {
     protected string $tabla = 'cuentas_por_cobrar';
+
+    // Las cuentas se muestran siempre con su estado al día.
+    public function index(Request $request)
+    {
+        app(CuentasCobroService::class)->actualizarVencidas();
+
+        return parent::index($request);
+    }
+
+    public function show(int $registro)
+    {
+        app(CuentasCobroService::class)->actualizarVencidas();
+
+        return parent::show($registro);
+    }
 
     protected function reglasAdicionales(): array
     {

@@ -1,0 +1,142 @@
+{
+  "id": "colegiometodista-cuenta-creada",
+  "name": "Colegio Metodista - correo por cuenta creada",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cuenta-creada",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "cuenta-creada-webhook",
+      "name": "Cuenta creada",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "7d0f6a52-3b1e-4c8d-9a47-5e2c81b6f903"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cuenta-creada-correo-de-prueba",
+              "leftValue": "={{ $json.body.correo }}",
+              "rightValue": ".test",
+              "operator": {
+                "type": "string",
+                "operation": "endsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cuenta-creada-es-de-prueba",
+      "name": "¿Correo de prueba?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        300
+      ],
+      "notes": "Los correos .test no existen: se quedan en Mailpit para no acumular rebotes en la cuenta real."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://mailpit:8025/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { From: { Email: 'no-reply@colegiometodista.test', Name: 'Colegio Metodista' }, To: [{ Email: $json.body.correo }], Subject: $json.body.asunto, Text: $json.body.contenido } }}",
+        "options": {}
+      },
+      "id": "cuenta-creada-mailpit",
+      "name": "Dejar en Mailpit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        760,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "Colegio Metodista <no-reply@colegiometodista.test>",
+        "toEmail": "={{ $json.body.correo }}",
+        "subject": "={{ $json.body.asunto }}",
+        "emailFormat": "text",
+        "text": "={{ $json.body.contenido }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "cuenta-creada-enviar-smtp",
+      "name": "Enviar por SMTP",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        760,
+        400
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "colegiometodista-smtp",
+          "name": "Correo del colegio (SMTP)"
+        }
+      },
+      "notes": "arranque.js completa el remitente y la credencial con los datos de .env."
+    }
+  ],
+  "connections": {
+    "Cuenta creada": {
+      "main": [
+        [
+          {
+            "node": "¿Correo de prueba?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Correo de prueba?": {
+      "main": [
+        [
+          {
+            "node": "Dejar en Mailpit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar por SMTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "active": false,
+  "pinData": {}
+}

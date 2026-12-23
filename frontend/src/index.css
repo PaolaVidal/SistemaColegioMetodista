@@ -84,6 +84,11 @@
     border-color: var(--color-brand);
   }
 
+  /* Edge agrega su propio ojo a las contraseñas; se usa solo el del sistema. */
+  .input-field::-ms-reveal {
+    display: none;
+  }
+
   .input-field:disabled {
     opacity: 0.6;
   }
@@ -144,5 +149,48 @@
   .zona-impresion .max-h-\[480px\] {
     max-height: none;
     overflow: visible;
+  }
+}
+
+/* Entrada suave de la pantalla de bienvenida. */
+@keyframes bienvenida-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.bienvenida-entrada {
+  animation: bienvenida-entrada 700ms ease-out both;
+}
+
+/* La foto de fondo se acerca muy despacio para dar movimiento sin distraer. */
+@keyframes bienvenida-fondo {
+  from {
+    transform: scale(1.3);
+  }
+
+  to {
+    transform: scale(1.18);
+  }
+}
+
+.bienvenida-fondo {
+  animation: bienvenida-fondo 18s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bienvenida-entrada {
+    animation: none;
+  }
+
+  .bienvenida-fondo {
+    animation: none;
+    transform: scale(1.18);
   }
 }

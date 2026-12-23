@@ -50,10 +50,14 @@ services:
       N8N_PAYMENT_WEBHOOK_URL: http://n8n:5678/webhook/pago-registrado
       N8N_ACADEMIC_WEBHOOK_URL: http://n8n:5678/webhook/bajo-rendimiento
       N8N_OVERDUE_WEBHOOK_URL: http://n8n:5678/webhook/aviso-mora
+      N8N_ACCOUNT_WEBHOOK_URL: http://n8n:5678/webhook/cuenta-creada
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
       CACHE_DRIVER: file
       QUEUE_CONNECTION: database
       SESSION_DRIVER: file
       PHP_CLI_SERVER_WORKERS: 4
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: qwen2.5:3b
     command: php artisan serve --no-reload --host=0.0.0.0 --port=8000
     networks:
       - cma_network
@@ -86,9 +90,13 @@ services:
       N8N_PAYMENT_WEBHOOK_URL: http://n8n:5678/webhook/pago-registrado
       N8N_ACADEMIC_WEBHOOK_URL: http://n8n:5678/webhook/bajo-rendimiento
       N8N_OVERDUE_WEBHOOK_URL: http://n8n:5678/webhook/aviso-mora
+      N8N_ACCOUNT_WEBHOOK_URL: http://n8n:5678/webhook/cuenta-creada
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
       CACHE_DRIVER: file
       QUEUE_CONNECTION: database
       SESSION_DRIVER: file
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: qwen2.5:3b
     command: php artisan schedule:work
     networks:
       - cma_network
@@ -103,7 +111,7 @@ services:
       postgres:
         condition: service_healthy
       n8n:
-        condition: service_started
+        condition: service_healthy
     working_dir: /var/www/html
     volumes:
       - ./backend:/var/www/html
@@ -121,6 +129,8 @@ services:
       N8N_PAYMENT_WEBHOOK_URL: http://n8n:5678/webhook/pago-registrado
       N8N_ACADEMIC_WEBHOOK_URL: http://n8n:5678/webhook/bajo-rendimiento
       N8N_OVERDUE_WEBHOOK_URL: http://n8n:5678/webhook/aviso-mora
+      N8N_ACCOUNT_WEBHOOK_URL: http://n8n:5678/webhook/cuenta-creada
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
       CACHE_DRIVER: file
       QUEUE_CONNECTION: database
       SESSION_DRIVER: file
@@ -177,9 +187,41 @@ services:
       GENERIC_TIMEZONE: America/El_Salvador
       TZ: America/El_Salvador
       N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      # Servidor de correo real: se configura en ".env" (ver .env.example). Sin él, los correos quedan en Mailpit.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PUERTO: ${SMTP_PUERTO:-}
+      SMTP_USUARIO: ${SMTP_USUARIO:-}
+      SMTP_CLAVE: ${SMTP_CLAVE:-}
+      CORREO_REMITENTE: ${CORREO_REMITENTE:-}
+      NOMBRE_REMITENTE: ${NOMBRE_REMITENTE:-}
+    # Instala los flujos y la credencial de correo antes de iniciar n8n.
+    entrypoint: ["tini", "--", "node", "/workflows/arranque.js"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5678/healthz/readiness >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
     volumes:
       - n8n_data:/home/node/.n8n
       - ./n8n:/workflows:ro
+    networks:
+      - cma_network
+
+  # IA local para el asistente virtual: modelo pequeño que corre en CPU y se descarga en el primer arranque.
+  ollama:
+    image: ollama/ollama:latest
+    container_name: cma_ollama
+    restart: unless-stopped
+    environment:
+      OLLAMA_MODEL: qwen2.5:3b
+      OLLAMA_KEEP_ALIVE: 24h
+      OLLAMA_NUM_PARALLEL: 6
+    entrypoint: ["/bin/sh", "-c", "ollama serve & until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull $$OLLAMA_MODEL; wait"]
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
     networks:
       - cma_network
 
@@ -198,6 +240,7 @@ services:
 
 volumes:
   backend_vendor:
+  ollama_data:
   postgres_data:
   n8n_data:
   mailpit_data:

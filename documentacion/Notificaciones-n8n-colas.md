@@ -9,10 +9,13 @@ El backend registra eventos de pagos, bajo rendimiento y cuentas vencidas. Cada 
 | Pago registrado | Alta por `POST /api/pagos` | Responsables activos del estudiante | `n8n/pago-registrado.json`, webhook `/webhook/pago-registrado` |
 | Bajo rendimiento | Promedio ponderado menor que 5 por materia y período | Estudiante y responsables activos | `n8n/bajo-rendimiento.json`, webhook `/webhook/bajo-rendimiento` |
 | Mora | Cuenta con fecha de vencimiento anterior al día actual y saldo positivo | Responsables activos del estudiante | `n8n/mora.json`, webhook `/webhook/aviso-mora` |
+| Cuenta creada | Alta de un usuario (Usuarios, Estudiantes o Responsables) con correo | El usuario nuevo | `n8n/cuenta-creada.json`, webhook `/webhook/cuenta-creada` |
 
 El pago registrado y la alerta de rendimiento se producen al operar mediante la API. El scheduler revisa cambios directos en PostgreSQL: promedios cada minuto y mora diariamente a las 08:00, hora de El Salvador. Una cuenta creada o modificada por la API que ya esté vencida también se revisa inmediatamente.
 
 Para mora, cada cuenta recibe un primer aviso al detectarse el vencimiento y un recordatorio cada siete días mientras su saldo siga siendo mayor que cero. La tabla `alertas_mora` guarda la fecha del último aviso y evita repetirlo en las revisiones diarias. Cuando el saldo se paga por completo, las siguientes revisiones no generan avisos. El texto del mensaje incluye concepto, fecha de vencimiento y saldo pendiente; no agrega un recargo nuevo al saldo.
+
+El aviso de cuenta creada lleva el usuario, la contraseña inicial y el enlace de inicio de sesión (`FRONTEND_URL` en `.env`). La contraseña no queda guardada: en `notificaciones` aparece como `[contraseña oculta]`, el trabajo va cifrado en `jobs` y `failed_jobs`, y el flujo de n8n no conserva sus ejecuciones.
 
 ## Cola asíncrona
 
@@ -30,15 +33,21 @@ docker compose logs --tail=50 worker
 docker compose exec backend php artisan queue:failed
 ```
 
-El flujo de mora se importa y publica una vez por instalación:
+Los cuatro flujos se instalan y activan solos cada vez que inicia n8n (`n8n/arranque.js`). Un cambio en los `.json` se aplica con `docker compose restart n8n`.
+
+## Envío a correos reales
+
+Cada flujo envía por SMTP con los datos del archivo `.env` de la raíz (plantilla: `.env.example`; Git lo ignora). Si no existe, usa Mailpit. Después de completarlo:
 
 ```powershell
-docker compose exec n8n n8n import:workflow --input=/workflows/mora.json
-docker compose exec n8n n8n publish:workflow --id=colegiometodista-mora
-docker compose restart n8n
+docker compose up -d n8n
+docker compose logs --tail=50 n8n
+docker compose exec backend php artisan queue:retry --queue=correos
 ```
 
-Mailpit muestra los mensajes locales en `http://localhost:8025`. Esta bandeja permite comprobar contenido y destinatarios sin enviar correos a Internet. La interfaz de n8n está en `http://localhost:5678` y muestra los tres flujos. Para ejecutar Laravel fuera de Docker se configuran en `backend/.env` `QUEUE_CONNECTION=database`, las tres URL `N8N_PAYMENT_WEBHOOK_URL`, `N8N_ACADEMIC_WEBHOOK_URL` y `N8N_OVERDUE_WEBHOOK_URL`, y se inicia un worker con `php artisan queue:work database --queue=correos`.
+El registro debe decir `4 flujos activos. Correos por smtp...`. El último comando reintenta los avisos fallidos. Las direcciones terminadas en `.test` (datos de ejemplo) siempre se quedan en Mailpit para no acumular rebotes en la cuenta real.
+
+Mailpit muestra los mensajes locales en `http://localhost:8025`. Esta bandeja permite comprobar contenido y destinatarios sin enviar correos a Internet. La interfaz de n8n está en `http://localhost:5678` y muestra los cuatro flujos. Para ejecutar Laravel fuera de Docker se configuran en `backend/.env` `QUEUE_CONNECTION=database`, las cuatro URL `N8N_PAYMENT_WEBHOOK_URL`, `N8N_ACADEMIC_WEBHOOK_URL`, `N8N_OVERDUE_WEBHOOK_URL` y `N8N_ACCOUNT_WEBHOOK_URL`, y se inicia un worker con `php artisan queue:work database --queue=correos`.
 
 El 26 de octubre de 2026 se procesaron las 30 cuentas vencidas que ya existían en la base local. Las 30 notificaciones de mora quedaron con estado `enviado`, Mailpit mostró 30 mensajes de pago vencido y se comprobaron 0 trabajos pendientes y 0 fallidos. Esta ejecución evidencia el recorrido real backend → cola → worker → n8n → Mailpit. Los avisos fueron a la bandeja local de prueba.
 

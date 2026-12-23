@@ -3,7 +3,9 @@ import { obtenerCicloActivo } from './catalogos';
 import {
   actualizar, crear, eliminar, obtenerRecientes, obtenerTodos,
 } from './recursos';
-import { PERIODOS_POR_DEFECTO, promedioPonderado } from '../utils/notas';
+import {
+  EXAMEN, PERIODOS_POR_DEFECTO, RECUPERACION, promedioPonderado,
+} from '../utils/notas';
 
 // La API limita cada recurso a las asignaciones del docente con sesión iniciada
 // (ver ResourcePolicy::aplicarAlcance), así que aquí solo se combinan los datos.
@@ -134,6 +136,7 @@ export async function cargarRendimientoDocente() {
       idMatricula: c.id_matricula,
       idClase: evaluacion?.id_asignacion_curso,
       periodo: evaluacion?.periodo,
+      bloque: Number(evaluacion?.bloque || 1),
       nota: Number(c.nota),
       ponderacion: Number(evaluacion?.ponderacion || 0),
     };
@@ -174,6 +177,7 @@ export async function cargarGradosACargo() {
         idMatricula: c.id_matricula,
         idClase: evaluacion?.id_asignacion_curso,
         periodo: evaluacion?.periodo,
+        bloque: Number(evaluacion?.bloque || 1),
         nota: Number(c.nota),
         ponderacion: Number(evaluacion?.ponderacion || 0),
       };
@@ -208,7 +212,7 @@ export async function obtenerFechasAsistencia(idClase) {
 // --- Evaluaciones y calificaciones ---
 export async function obtenerEvaluaciones(idClase) {
   const { data } = await api.get(`/api/asignaciones/${idClase}/evaluaciones`);
-  return data.map((e) => ({ ...e, ponderacion: Number(e.ponderacion) }));
+  return data.map((e) => ({ ...e, ponderacion: Number(e.ponderacion), bloque: Number(e.bloque || 1) }));
 }
 
 export async function obtenerNotasEvaluacion(idEvaluacion) {
@@ -221,15 +225,23 @@ export async function guardarNotasEvaluacion(idEvaluacion, calificaciones) {
   return data.calificaciones;
 }
 
+// Actividades de los bloques 1 y 2: nombre, ponderación, período y bloque. Del examen y de la recuperación
+// (30 % fijo) solo se envía el nombre al editarlos; al crearlos el servidor les asigna el 30 %.
 export function guardarEvaluacion(evaluacion) {
-  const datos = {
+  const fija = [EXAMEN, RECUPERACION].includes(Number(evaluacion.bloque));
+  const datos = fija ? { nombre: evaluacion.nombre.trim() } : {
     nombre: evaluacion.nombre.trim(),
     ponderacion: Number(evaluacion.ponderacion),
     periodo: Number(evaluacion.periodo),
+    bloque: Number(evaluacion.bloque),
   };
-  return evaluacion.id
-    ? actualizar('evaluaciones', evaluacion.id, datos)
-    : crear('evaluaciones', { ...datos, id_asignacion_curso: evaluacion.idClase });
+  if (evaluacion.id) return actualizar('evaluaciones', evaluacion.id, datos);
+  return crear('evaluaciones', {
+    ...datos,
+    periodo: Number(evaluacion.periodo),
+    bloque: Number(evaluacion.bloque),
+    id_asignacion_curso: evaluacion.idClase,
+  });
 }
 
 export function eliminarEvaluacion(id) {
@@ -285,7 +297,7 @@ export async function guardarPlanificacion(planificacion) {
   else planificacion.clases.forEach((id) => datos.append('clases[]', id));
   datos.append('titulo', planificacion.titulo.trim());
   datos.append('descripcion', planificacion.descripcion.trim());
-  // Las fechas las calcula el servidor según la entrega (mitad del ciclo).
+  // Las fechas las calcula el servidor según la entrega y el nivel de la clase.
   datos.append('entrega', planificacion.entrega);
   if (planificacion.archivo) datos.append('archivo', planificacion.archivo);
   const url = planificacion.id ? `/api/planificaciones/${planificacion.id}` : '/api/planificaciones';
@@ -297,19 +309,14 @@ export async function eliminarPlanificacion(id) {
   await api.delete(`/api/planificaciones/${id}`);
 }
 
-// Fechas de las dos entregas de planificaciones de cada ciclo (las define el administrador).
+// Entregas de planificaciones de cada ciclo y nivel (las define el administrador).
 export async function obtenerRangosEntregas() {
   const { data } = await api.get('/api/entregas-planificacion');
   return data;
 }
 
-export async function guardarRangosEntregas(idCiclo, entregas) {
-  const { data } = await api.put(`/api/entregas-planificacion/${idCiclo}`, { entregas });
-  return data;
-}
-
-export async function restablecerRangosEntregas(idCiclo) {
-  const { data } = await api.delete(`/api/entregas-planificacion/${idCiclo}`);
+export async function guardarRangosEntregas(idCiclo, nivel, entregas) {
+  const { data } = await api.put(`/api/entregas-planificacion/${idCiclo}`, { nivel, entregas });
   return data;
 }
 

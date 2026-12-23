@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Support;
 use App\Http\Controllers\Controller;
 use App\Policies\Api\ResourcePolicy;
 use App\Services\ContextoAuditoriaService;
+use App\Services\RelevoDocenteService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,11 +34,14 @@ abstract class CrudController extends Controller
 
         $orden = $request->query('orden', 'id');
         $direccion = strtolower((string) $request->query('direccion', 'asc'));
-        if (! in_array($orden, $columnas, true) || ! in_array($direccion, ['asc', 'desc'], true)) {
+        $especiales = $this->ordenesAdicionales();
+        if ((! in_array($orden, $columnas, true) && ! isset($especiales[$orden])) || ! in_array($direccion, ['asc', 'desc'], true)) {
             throw ValidationException::withMessages(['orden' => 'El orden solicitado no es válido.']);
         }
 
-        $resultados = $consulta->orderBy($orden, $direccion)
+        // Sin desempate, los registros iguales podrían repetirse o faltar al cambiar de página.
+        $resultados = $consulta->orderBy($especiales[$orden] ?? $orden, $direccion)
+            ->when($orden !== 'id' && in_array('id', $columnas, true), fn ($q) => $q->orderBy('id', $direccion))
             ->paginate(min(max((int) $request->query('por_pagina', 25), 1), self::MAXIMO_POR_PAGINA));
         $resultados->getCollection()->transform(fn ($registro) => $this->presentar($registro));
 
@@ -117,6 +121,7 @@ abstract class CrudController extends Controller
                 $actual = app(ResourcePolicy::class)->aplicarAlcance(DB::table($this->tabla), request()->user(), $this->tabla)
                     ->where($this->tabla.'.id', $registro)->lockForUpdate()->first();
                 abort_if($actual === null, 404, 'Registro no encontrado.');
+                $this->conservarHeredado($registro);
                 DB::table($this->tabla)->where('id', $registro)->delete();
                 $this->despuesDeGuardar($actual, null);
             });
@@ -127,6 +132,12 @@ abstract class CrudController extends Controller
         return response()->noContent();
     }
 
+    /** Órdenes permitidos que no son columnas de la tabla: ['nombre' => subconsulta]. */
+    protected function ordenesAdicionales(): array
+    {
+        return [];
+    }
+
     protected function reglasAdicionales(): array
     {
         return [];
@@ -135,6 +146,14 @@ abstract class CrudController extends Controller
     protected function mensajesValidacion(): array
     {
         return [];
+    }
+
+    /** Un docente no puede borrar lo que registró el docente anterior de la clase. */
+    private function conservarHeredado(int $registro): void
+    {
+        abort_if(app(ResourcePolicy::class)->rol(request()->user()) === 'docente'
+            && app(RelevoDocenteService::class)->esHeredado($this->tabla, $registro), 403,
+            'Lo registró el docente anterior de esta clase y debe conservarse. Si es un error, solicítelo al administrador.');
     }
 
     private function contextoAuditoria(): void

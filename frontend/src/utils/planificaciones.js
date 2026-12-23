@@ -34,47 +34,54 @@ export function rango(p) {
   return fin && fin !== inicio ? `${fechaCorta(inicio)} — ${fechaCorta(fin)}` : fechaCorta(inicio);
 }
 
-// Dos entregas por ciclo. El administrador define sus fechas (GET /entregas-planificacion → `rangos`);
-// sin configuración, cada una cubre su mitad del ciclo (mismo cálculo que App\Support\EntregasPlanificacion):
-// mitad = inicio + floor(días del ciclo / 2).
-export const ENTREGAS = [1, 2];
+// Entregas de planificaciones. El administrador define cuántas son y sus fechas por ciclo y nivel
+// (GET /entregas-planificacion → `rangos`, que ya incluye las de por defecto).
+export const NIVELES = [
+  { id: 'general', nombre: 'Parvularia y Básica' },
+  { id: 'bachillerato', nombre: 'Bachillerato' },
+];
+export const MAXIMO_ENTREGAS = 10;
 const DIA_MS = 86400000;
 
-function aUtc(fecha) {
-  const [a, m, d] = String(fecha).slice(0, 10).split('-').map(Number);
-  return Date.UTC(a, m - 1, d);
-}
-
-function aTexto(ms) {
-  return new Date(ms).toISOString().slice(0, 10);
+// Mismo criterio que App\Support\EntregasPlanificacion::nivelDeGrado().
+export function nivelDeGrado(grado) {
+  return /bach/i.test(grado || '') ? 'bachillerato' : 'general';
 }
 
 export function nombreEntrega(entrega) {
   return `${entrega}.ª entrega`;
 }
 
-export function rangoEntrega(ciclo, entrega, rangos = []) {
-  if (!ciclo) return null;
-  const configurado = rangos.find((r) => r.id_ciclo === ciclo.id && r.entrega === Number(entrega));
-  if (configurado) {
-    return {
-      inicio: String(configurado.fecha_inicio).slice(0, 10),
-      fin: String(configurado.fecha_fin).slice(0, 10),
-      personalizada: configurado.personalizada,
-    };
-  }
-  const inicio = aUtc(ciclo.fecha_inicio);
-  const fin = aUtc(ciclo.fecha_fin);
-  const mitad = inicio + Math.floor((fin - inicio) / DIA_MS / 2) * DIA_MS;
-  return Number(entrega) === 1
-    ? { inicio: aTexto(inicio), fin: aTexto(mitad) }
-    : { inicio: aTexto(mitad + DIA_MS), fin: aTexto(fin) };
+// Entregas del nivel en el ciclo, en orden: [{ entrega, inicio, fin, personalizada }].
+export function entregasDe(ciclo, nivel, rangos) {
+  if (!ciclo) return [];
+  return rangos
+    .filter((r) => r.id_ciclo === ciclo.id && r.nivel === nivel)
+    .map((r) => ({
+      entrega: r.entrega,
+      inicio: String(r.fecha_inicio).slice(0, 10),
+      fin: String(r.fecha_fin).slice(0, 10),
+      personalizada: r.personalizada,
+    }))
+    .sort((a, b) => a.entrega - b.entrega);
 }
 
-// Entrega que corresponde a una fecha: la 2.ª una vez terminada la 1.ª.
-export function entregaDeFecha(ciclo, fecha, rangos = []) {
-  const primera = rangoEntrega(ciclo, 1, rangos);
-  return primera && String(fecha).slice(0, 10) > primera.fin ? 2 : 1;
+// Número de la entrega que corresponde a una fecha: la primera que aún no termina, o la última.
+export function entregaDeFecha(entregas, fecha) {
+  const dia = String(fecha).slice(0, 10);
+  return (entregas.find((e) => dia <= e.fin) || entregas[entregas.length - 1])?.entrega;
+}
+
+// Reparte los días del ciclo en partes iguales; mismo cálculo que EntregasPlanificacion::repartir().
+export function repartirCiclo(ciclo, cantidad) {
+  const aUtc = (fecha) => Date.parse(`${String(fecha).slice(0, 10)}T00:00:00Z`);
+  const inicio = aUtc(ciclo.fecha_inicio);
+  const dias = Math.round((aUtc(ciclo.fecha_fin) - inicio) / DIA_MS) + 1;
+  const dia = (n) => new Date(inicio + n * DIA_MS).toISOString().slice(0, 10);
+  return Array.from({ length: cantidad }, (_, i) => ({
+    inicio: dia(Math.floor((dias * i) / cantidad)),
+    fin: dia(Math.floor((dias * (i + 1)) / cantidad) - 1),
+  }));
 }
 
 // Vigente: la fecha de hoy está dentro del rango (o es el día de inicio cuando no hay fecha final).

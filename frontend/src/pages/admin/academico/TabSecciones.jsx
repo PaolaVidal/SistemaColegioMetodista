@@ -11,13 +11,15 @@ import { mensajeError } from '../../../services/api';
 import { actualizar, crear, eliminar } from '../../../services/recursos';
 import { nombreCiclo } from '../../../utils/formato';
 import { colorOcupacion } from '../matriculas/estados';
+import EnlaceAsignarDocente from '../docentes/EnlaceAsignarDocente';
+import AvisoDocenteInactivo from './AvisoDocenteInactivo';
 
 function FormularioSeccion({
-  seccion, datos, idCicloInicial, onClose, onGuardado,
+  seccion, datos, idCicloInicial, idGradoInicial, onClose, onGuardado,
 }) {
   const [form, setForm] = useState({
     id_ciclo: String(seccion?.id_ciclo || idCicloInicial || ''),
-    id_grado: String(seccion?.id_grado || datos.grados[0]?.id || ''),
+    id_grado: String(seccion?.id_grado || idGradoInicial || datos.grados[0]?.id || ''),
     nombre: seccion?.nombre || '',
     capacidad: seccion?.capacidad ? String(seccion.capacidad) : '30',
   });
@@ -85,7 +87,7 @@ function FormularioSeccion({
 }
 
 export default function TabSecciones({
-  datos, filtroGrado, onFiltroGrado, onCambio, onError,
+  datos, filtroGrado, onFiltroGrado, onCambio, onError, onReasignar,
 }) {
   const [idCiclo, setIdCiclo] = useState(String(datos.cicloActivo?.id || ''));
   const [modal, setModal] = useState(null);
@@ -181,6 +183,13 @@ export default function TabSecciones({
                 {docentes.length === 0 && <span className="text-[11px] text-gray-600">Sin docentes asignados</span>}
                 {docentes.map((d) => <span key={d} className="rounded-full bg-line px-2 py-0.5 text-[11px] text-gray-300">{d}</span>)}
               </div>
+              <AvisoDocenteInactivo
+                asignaciones={s.asignaciones}
+                describir={(a) => a.asignatura}
+                idCiclo={datos.cicloActivo?.id}
+                onReasignar={onReasignar}
+              />
+              {s.id_ciclo === datos.cicloActivo?.id && <EnlaceAsignarDocente className="mt-3" idSeccion={s.id} />}
             </div>
           );
         })}
@@ -192,6 +201,7 @@ export default function TabSecciones({
           seccion={modal.seccion}
           datos={datos}
           idCicloInicial={idCiclo || datos.cicloActivo?.id}
+          idGradoInicial={filtroGrado}
           onClose={() => setModal(null)}
           onGuardado={async (mensaje) => { setModal(null); await onCambio(mensaje); }}
         />

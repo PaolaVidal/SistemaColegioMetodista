@@ -7,12 +7,15 @@ import {
   XCircle,
 } from 'lucide-react';
 import Alerta from '../../../components/ui/Alerta';
+import BotonIcono from '../../../components/ui/BotonIcono';
 import Buscador from '../../../components/ui/Buscador';
 import Cargando from '../../../components/ui/Cargando';
 import Paginacion, { paginar } from '../../../components/ui/Paginacion';
 import Pill from '../../../components/ui/Pill';
 import SelectFiltro from '../../../components/ui/SelectFiltro';
 import StatCard from '../../../components/ui/StatCard';
+import ThOrden from '../../../components/ui/ThOrden';
+import useOrden from '../../../hooks/useOrden';
 import { mensajeError } from '../../../services/api';
 import { cargarMatriculas } from '../../../services/matriculas';
 import {
@@ -30,6 +33,17 @@ function filtrosIniciales(cicloActivo) {
   };
 }
 
+// Valor por el que se ordena cada columna de la tabla.
+const VALORES = {
+  Código: codigoMatricula,
+  Estudiante: (m) => m.estudiante && nombreCompleto(m.estudiante),
+  Ciclo: (m) => m.ciclo?.fecha_inicio,
+  Grado: (m) => [m.idGrado, m.seccion],
+  Sección: (m) => m.seccion,
+  'Fecha de matrícula': (m) => m.fecha_matricula,
+  Estado: (m) => m.estadoTexto,
+};
+
 export default function Matriculas() {
   const ubicacion = useLocation();
   const navegar = useNavigate();
@@ -38,6 +52,7 @@ export default function Matriculas() {
   const [aviso, setAviso] = useState('');
   const [filtros, setFiltros] = useState(null);
   const [pagina, setPagina] = useState(1);
+  const tabla = useOrden(() => setPagina(1));
   const [asistente, setAsistente] = useState(false);
   const [modal, setModal] = useState(null); // { modo: 'ver' | 'editar', matricula }
 
@@ -80,7 +95,7 @@ export default function Matriculas() {
   if (error && !datos) return <Alerta>{error}</Alerta>;
   if (!datos || !filtros) return <Cargando texto="Cargando matrículas..." />;
 
-  const { pagina: paginaActual, totalPaginas, filas } = paginar(filtradas, pagina, FILAS);
+  const { pagina: paginaActual, totalPaginas, filas } = paginar(tabla.ordenar(filtradas, VALORES), pagina, FILAS);
   const contar = (estado) => datos.matriculas.filter((m) => m.estadoTexto === estado).length;
   const grados = [...new Map(datos.secciones.map((s) => [s.id_grado, s.grado])).entries()].sort((a, b) => a[0] - b[0]);
   const nombresSeccion = [...new Set(datos.secciones.map((s) => s.nombre))].sort();
@@ -192,7 +207,7 @@ export default function Matriculas() {
             <thead>
               <tr className="border-b border-line bg-base">
                 {['Código', 'Estudiante', 'Ciclo', 'Grado', 'Sección', 'Fecha de matrícula', 'Estado', 'Acciones'].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400">{h}</th>
+                  <ThOrden key={h} columna={h} tabla={tabla} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />
                 ))}
               </tr>
             </thead>
@@ -240,25 +255,19 @@ export default function Matriculas() {
                     <td className="px-4 py-3 whitespace-nowrap text-gray-400">{fechaCorta(m.fecha_matricula)}</td>
                     <td className="px-4 py-3"><Pill color={color} icono={icono}>{m.estadoTexto}</Pill></td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-0.5 opacity-70 transition-opacity group-hover:opacity-100">
-                        <button
-                          type="button"
+                      <div className="flex items-center gap-0.5">
+                        <BotonIcono
+                          icono={Eye}
+                          etiqueta={`Ver matrícula de ${nombreCompleto(m.estudiante)}`}
+                          color="#e58fa8"
                           onClick={() => setModal({ modo: 'ver', matricula: m })}
-                          title="Ver detalle"
-                          aria-label={`Ver matrícula de ${nombreCompleto(m.estudiante)}`}
-                          className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-brand/10 hover:text-brand-soft"
-                        >
-                          <Eye size={14} />
-                        </button>
-                        <button
-                          type="button"
+                        />
+                        <BotonIcono
+                          icono={Pencil}
+                          etiqueta={`Editar matrícula de ${nombreCompleto(m.estudiante)}`}
+                          color="#F59E0B"
                           onClick={() => { setAviso(''); setModal({ modo: 'editar', matricula: m }); }}
-                          title="Editar"
-                          aria-label={`Editar matrícula de ${nombreCompleto(m.estudiante)}`}
-                          className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-[#F59E0B]/10 hover:text-[#F59E0B]"
-                        >
-                          <Pencil size={14} />
-                        </button>
+                        />
                       </div>
                     </td>
                   </tr>

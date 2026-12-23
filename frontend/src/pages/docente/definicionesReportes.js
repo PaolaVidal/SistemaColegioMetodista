@@ -38,7 +38,7 @@ const filtroPeriodo = {
   opciones: (c, f) => {
     const clase = c.clases.find((x) => String(x.id) === f.clase);
     const total = clase?.periodos || 0;
-    return Array.from({ length: total }, (_, i) => [String(i + 1), nombrePeriodo(i + 1, total)]);
+    return Array.from({ length: total }, (_, i) => [String(i + 1), nombrePeriodo(i + 1)]);
   },
 };
 
@@ -65,7 +65,12 @@ async function reporteNotasClase(f, c) {
     e.id, Object.fromEntries(listas[i].filter((n) => n.nota !== null).map((n) => [n.id_matricula, Number(n.nota)])),
   ]));
   const notas = evaluaciones.flatMap((e) => Object.entries(notaDe[e.id]).map(([idMatricula, nota]) => ({
-    idMatricula: Number(idMatricula), idClase: clase.id, periodo: e.periodo, nota, ponderacion: e.ponderacion,
+    idMatricula: Number(idMatricula),
+    idClase: clase.id,
+    periodo: e.periodo,
+    bloque: e.bloque,
+    nota,
+    ponderacion: e.ponderacion,
   })));
   const filas = clase.estudiantes.map((e) => ({
     e,
@@ -152,7 +157,7 @@ async function reporteRiesgo(f, c) {
     columnas: ['Estudiante', 'NIE', 'Grado', 'Sección', 'Asignatura', 'Período', 'Promedio'],
     filas: filas.map((x) => [
       nombreCompleto(x.e), x.e.codigo_nie, x.clase.grado, x.clase.seccion, x.clase.asignatura.nombre,
-      nombrePeriodo(x.periodo, x.clase.periodos), formatoNota(x.promedio)]),
+      nombrePeriodo(x.periodo), formatoNota(x.promedio)]),
   };
 }
 
@@ -382,7 +387,7 @@ const REPORTES_DOCENTE = [
         vacio: 'Todo el ciclo',
         opciones: (c, f) => {
           const total = c.encargos.find((g) => String(g.id) === f.encargo)?.periodos || 0;
-          return Array.from({ length: total }, (_, i) => [String(i + 1), nombrePeriodo(i + 1, total)]);
+          return Array.from({ length: total }, (_, i) => [String(i + 1), nombrePeriodo(i + 1)]);
         },
       },
     ],

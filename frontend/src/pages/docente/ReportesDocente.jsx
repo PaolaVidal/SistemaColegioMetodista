@@ -217,7 +217,7 @@ export default function ReportesDocente() {
             filtrosTexto={textoFiltros()}
             generado={generado}
             onNuevo={() => setEstado('configurando')}
-            onCsv={() => descargarCsv(`reporte-${definicion.id}-${new Date().toISOString().slice(0, 10)}.csv`, resultado.columnas, resultado.filas)}
+            onCsv={(filas) => descargarCsv(`reporte-${definicion.id}-${new Date().toISOString().slice(0, 10)}.csv`, resultado.columnas, filas)}
           />
         )}
       </div>

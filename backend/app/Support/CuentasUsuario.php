@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Services\CuentaNotificacionService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -62,18 +63,22 @@ class CuentasUsuario
             throw ValidationException::withMessages([$campo.'.nombre_usuario' => "El nombre de usuario {$nombreUsuario} ya está en uso."]);
         }
 
-        return DB::table('usuarios')->insertGetId([
+        $idUsuario = DB::table('usuarios')->insertGetId([
             'id_rol' => $idRol,
             'nombre_usuario' => $nombreUsuario,
-            'correo' => $datos['correo'],
+            'correo' => $datos['correo'] ?? null,
             'contrasena' => Hash::make($datos['contrasena']),
             'activo' => true,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+        app(CuentaNotificacionService::class)->registrar($idUsuario, $datos['contrasena'], trim("{$nombres} {$apellidos}"));
+
+        return $idUsuario;
     }
 
     // Sin $conCorreo la cuenta toma el correo de la persona (caso del estudiante).
+    // Con él es opcional: sin correo se inicia sesión con el nombre de usuario (caso del responsable).
     public static function reglas(string $campo = 'usuario', bool $conCorreo = true): array
     {
         $reglas = [
@@ -82,7 +87,7 @@ class CuentasUsuario
             $campo.'.contrasena' => ['required_with:'.$campo, 'string', 'min:8', 'max:255'],
         ];
         if ($conCorreo) {
-            $reglas[$campo.'.correo'] = ['required_with:'.$campo, 'email', 'max:50', 'unique:usuarios,correo'];
+            $reglas[$campo.'.correo'] = ['nullable', 'email', 'max:50', 'unique:usuarios,correo'];
         }
 
         return $reglas;

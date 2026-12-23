@@ -14,7 +14,7 @@ class RevisarRendimiento extends Command
 
     public function handle(RendimientoNotificacionService $servicio): int
     {
-        $promedios = DB::table('calificaciones as c')
+        $promedios = DB::table('calificaciones_efectivas as c')
             ->join('evaluaciones as e', 'e.id', '=', 'c.id_evaluacion')
             ->selectRaw('c.id_matricula, e.id_asignacion_curso, e.periodo, ROUND(SUM(c.nota * e.ponderacion) / SUM(e.ponderacion), 2) AS promedio')
             ->groupBy('c.id_matricula', 'e.id_asignacion_curso', 'e.periodo')

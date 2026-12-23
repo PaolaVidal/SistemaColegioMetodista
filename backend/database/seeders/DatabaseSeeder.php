@@ -44,8 +44,8 @@ class DatabaseSeeder extends Seeder
 
             // ---------------------------------------------------------------
             // Períodos de evaluación por grado y ciclo (configurables por el
-            // administrador): Parvularia trabaja por semestres, de 1ro a 4to
-            // Básico por trimestres y 5to Básico por cuatro períodos.
+            // administrador): Parvularia tiene 2 períodos, de 1ro a 4to Básico
+            // 3 y 5to Básico 4.
             // ---------------------------------------------------------------
             $periodCount = [];
             foreach ($cycles as $cycleId) {
@@ -67,12 +67,18 @@ class DatabaseSeeder extends Seeder
 
             $subjects = [];
             foreach ([
-                ['Lenguaje y Lit.', 'LEN'],
-                ['Matemática', 'MAT'],
-                ['Ciencias Naturales', 'CIE'],
-                ['Estudios Sociales', 'SOC'],
-                ['Inglés', 'ING'],
+                ['Lengua y Literatura', 'LEN'],
+                ['Precálculo', 'PRE'],
+                ['Ciencias y Tecnología', 'CYT'],
+                ['Ciudadanía y valores', 'CIU'],
+                ['Idioma extranjero', 'IDI'],
                 ['Educación Física', 'EDF'],
+                ['Seminario', 'SEM'],
+                ['Proyecto de vida y carrera', 'PVC'],
+                ['Ciencias de la computación', 'COM'],
+                ['Biblia', 'BIB'],
+                ['Finanzas y economía', 'FIN'],
+                ['Ortografía', 'ORT'],
             ] as [$name, $code]) {
                 $subjects[] = DB::table('asignaturas')->insertGetId([
                     'nombre' => $name,
@@ -87,6 +93,7 @@ class DatabaseSeeder extends Seeder
                 $teachers[] = DB::table('docente')->insertGetId([
                     'id_usuario' => $userId,
                     'dui' => $faker->unique()->numerify('########-#'),
+                    'nip' => $faker->unique()->numerify('#########'),
                     'nombres' => $faker->firstName(),
                     'apellidos' => $faker->lastName(),
                     'telefono' => $faker->numerify('####-####'),
@@ -301,7 +308,8 @@ class DatabaseSeeder extends Seeder
             // quedara una franja válida, se lanza una excepción clara en vez
             // de insertar un horario inválido en silencio.
             // ---------------------------------------------------------------
-            $sessionsPerSubject = 4;
+            // 12 asignaturas x 2 clases = 24 de las 30 franjas semanales de cada sección.
+            $sessionsPerSubject = 2;
             $days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
             $periods = [
                 ['07:30', '08:20'],
@@ -362,20 +370,25 @@ class DatabaseSeeder extends Seeder
                     ]);
                 }
 
-                // Una evaluación por cada período configurado para el grado en el ciclo.
+                // Por cada período del grado: una actividad en cada bloque de 35 % y el examen fijo de 30 %.
                 foreach (range(1, $periodCount[$assignment['cycle_id']][$assignment['grade_id']]) as $period) {
-                    $evaluationId = DB::table('evaluaciones')->insertGetId([
-                        'id_asignacion_curso' => $assignment['id'],
-                        'nombre' => "Evaluación {$period}",
-                        'ponderacion' => 33.33,
-                        'periodo' => $period,
-                    ]);
-                    foreach ($sectionEnrollments as $enrollmentId) {
-                        DB::table('calificaciones')->insert([
-                            'id_evaluacion' => $evaluationId,
-                            'id_matricula' => $enrollmentId,
-                            'nota' => $faker->randomFloat(2, 5, 10),
+                    $evaluations = [
+                        ['nombre' => 'Actividades en clase', 'ponderacion' => 35, 'bloque' => 1],
+                        ['nombre' => 'Laboratorio', 'ponderacion' => 35, 'bloque' => 2],
+                        ['nombre' => 'Examen del período', 'ponderacion' => 30, 'bloque' => 3],
+                    ];
+                    foreach ($evaluations as $evaluation) {
+                        $evaluationId = DB::table('evaluaciones')->insertGetId($evaluation + [
+                            'id_asignacion_curso' => $assignment['id'],
+                            'periodo' => $period,
                         ]);
+                        foreach ($sectionEnrollments as $enrollmentId) {
+                            DB::table('calificaciones')->insert([
+                                'id_evaluacion' => $evaluationId,
+                                'id_matricula' => $enrollmentId,
+                                'nota' => $faker->randomFloat(2, 5, 10),
+                            ]);
+                        }
                     }
                 }
 

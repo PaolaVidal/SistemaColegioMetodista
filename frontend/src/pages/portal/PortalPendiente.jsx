@@ -1,5 +1,6 @@
 import { Navigate, useNavigate } from 'react-router-dom';
-import { GraduationCap, LogOut } from 'lucide-react';
+import { LogOut } from 'lucide-react';
+import LogoColegio from '../../components/ui/LogoColegio';
 import { nombreRol, rutaInicio } from '../../config/roles';
 import useAuthStore from '../../store/authStore';
 
@@ -20,9 +21,7 @@ export default function PortalPendiente() {
   return (
     <div className="flex min-h-full items-center justify-center bg-base px-4">
       <div className="w-full max-w-md rounded-2xl border border-line bg-panel p-8 text-center">
-        <div className="bg-brand-gradient mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl">
-          <GraduationCap size={26} className="text-white" />
-        </div>
+        <LogoColegio tamano={64} className="mx-auto mb-4 bg-white" />
         <h1 className="font-display text-lg font-bold text-white">Hola, {usuario?.nombre_usuario}</h1>
         <p className="mt-1 text-xs text-brand-soft">{nombreRol(usuario?.rol)}</p>
         <p className="mt-4 text-sm text-gray-400">

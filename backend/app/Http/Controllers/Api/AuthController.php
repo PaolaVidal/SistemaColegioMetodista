@@ -60,7 +60,10 @@ class AuthController extends Controller
         $identificador = mb_strtolower(trim((string) ($datos['identificador'] ?? $datos['correo'])));
         $columna = str_contains($identificador, '@') ? 'correo' : 'nombre_usuario';
         $usuario = Usuario::whereRaw("lower({$columna}) = ?", [$identificador])->lockForUpdate()->first();
-        abort_unless($usuario && $usuario->activo && Hash::check($datos['contrasena'], $usuario->contrasena), 401, 'Credenciales inválidas.');
+        abort_unless($usuario && Hash::check($datos['contrasena'], $usuario->contrasena), 401, 'Credenciales inválidas.');
+        // Con la contraseña correcta se explica por qué no puede ingresar.
+        $motivo = $usuario->motivoSinAcceso();
+        abort_if($motivo !== null, 403, $motivo);
         $usuario->update(['ultimo_login' => now()]);
 
         return $usuario;

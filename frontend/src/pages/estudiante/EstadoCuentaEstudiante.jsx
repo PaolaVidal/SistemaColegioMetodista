@@ -9,6 +9,8 @@ import Alerta from '../../components/ui/Alerta';
 import Cargando from '../../components/ui/Cargando';
 import Pill from '../../components/ui/Pill';
 import StatCard from '../../components/ui/StatCard';
+import ThOrden from '../../components/ui/ThOrden';
+import useOrden from '../../hooks/useOrden';
 import { dinero, fechaCorta } from '../../utils/formato';
 import { ESTADOS_CUENTA, PRIORIDAD, iconoConcepto } from '../admin/pagos/estados';
 import { Leyenda } from '../admin/dashboard/DashboardWidgets';
@@ -24,10 +26,21 @@ function TooltipMonto({ active, payload }) {
   );
 }
 
+// Valor por el que se ordena cada columna de "Mis cuotas".
+const VALORES = {
+  Concepto: (c) => c.concepto,
+  Vencimiento: (c) => c.fecha_vencimiento,
+  Monto: (c) => c.total,
+  Pagado: (c) => c.abonado,
+  Saldo: (c) => (c.estadoVisible === 'pagado' ? 0 : c.saldo),
+  Estado: (c) => ESTADOS_CUENTA[c.estadoVisible].etiqueta,
+};
+
 // Estado de cuenta del estudiante: cuotas, saldos y pagos registrados (solo consulta).
 export default function EstadoCuentaEstudiante() {
   const { datos, error } = usePortalEstudiante();
   const [abierta, setAbierta] = useState(null);
+  const tabla = useOrden();
 
   if (!datos) return error ? <Alerta>{error}</Alerta> : <Cargando texto="Cargando estado de cuenta..." />;
 
@@ -88,12 +101,12 @@ export default function EstadoCuentaEstudiante() {
                 <thead>
                   <tr className="border-b border-line bg-base">
                     {['Concepto', 'Vencimiento', 'Monto', 'Pagado', 'Saldo', 'Estado'].map((h) => (
-                      <th key={h} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400">{h}</th>
+                      <ThOrden key={h} columna={h} tabla={tabla} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {cuentas.map((c) => {
+                  {tabla.ordenar(cuentas, VALORES).map((c) => {
                     const info = ESTADOS_CUENTA[c.estadoVisible];
                     const Icono = iconoConcepto(c.concepto);
                     return (

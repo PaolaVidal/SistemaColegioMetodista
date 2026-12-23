@@ -7,10 +7,14 @@ import Buscador from '../../../components/ui/Buscador';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog';
 import Field from '../../../components/ui/Field';
 import ModalFormulario from '../../../components/ui/ModalFormulario';
+import ThOrden from '../../../components/ui/ThOrden';
+import useOrden from '../../../hooks/useOrden';
 import { mensajeError } from '../../../services/api';
 import { actualizar, crear, eliminar } from '../../../services/recursos';
+import EnlaceAsignarDocente from '../docentes/EnlaceAsignarDocente';
+import AvisoDocenteInactivo from './AvisoDocenteInactivo';
 
-// Código sugerido: primeras 3 letras del nombre, sin tildes y en mayúsculas (Matemática → MAT).
+// Código sugerido: primeras 3 letras del nombre, sin tildes y en mayúsculas (Precálculo → PRE).
 // Si ya existe en otra asignatura se le agrega un número (MAT2, MAT3...).
 function sugerirCodigo(nombre, usados = []) {
   const letras = nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z]/g, '')
@@ -68,10 +72,10 @@ function FormularioAsignatura({
             <input
               id="asignatura-nombre"
               className="input-field"
-              maxLength={20}
+              maxLength={60}
               value={form.nombre}
               onChange={(e) => cambiarNombre(e.target.value)}
-              placeholder="Ej: Matemática"
+              placeholder="Ej: Precálculo"
             />
           </Field>
         </div>
@@ -110,8 +114,20 @@ function FormularioAsignatura({
   );
 }
 
-export default function TabAsignaturas({ datos, onCambio, onError }) {
+// Valor por el que se ordena cada columna de la tabla.
+const VALORES = {
+  Código: (a) => a.codigo,
+  Asignatura: (a) => a.nombre,
+  'Docentes (ciclo activo)': (a) => a.docentes.join(', '),
+  Grados: (a) => a.grados.length,
+  Secciones: (a) => a.secciones,
+};
+
+export default function TabAsignaturas({
+  datos, onCambio, onError, onReasignar,
+}) {
   const [buscar, setBuscar] = useState('');
+  const tabla = useOrden();
   const [modal, setModal] = useState(null);
   const [aEliminar, setAEliminar] = useState(null);
   const [procesando, setProcesando] = useState(false);
@@ -124,6 +140,7 @@ export default function TabAsignaturas({ datos, onCambio, onError }) {
       const delCiclo = datos.asignaciones.filter((x) => x.id_asignatura === a.id && x.id_ciclo === idCiclo);
       return {
         ...a,
+        delCiclo,
         docentes: [...new Set(delCiclo.map((x) => x.docente))].sort(),
         grados: [...new Set(delCiclo.map((x) => datos.gradoPorId[x.idGrado]?.nombre).filter(Boolean))],
         secciones: delCiclo.length,
@@ -155,6 +172,7 @@ export default function TabAsignaturas({ datos, onCambio, onError }) {
           valor={buscar}
           onChange={setBuscar}
         />
+        <EnlaceAsignarDocente />
         <button
           type="button"
           onClick={() => setModal({ asignatura: null })}
@@ -171,7 +189,7 @@ export default function TabAsignaturas({ datos, onCambio, onError }) {
             <thead>
               <tr className="border-b border-line bg-base">
                 {['Código', 'Asignatura', 'Docentes (ciclo activo)', 'Grados', 'Secciones', 'Acciones'].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400">{h}</th>
+                  <ThOrden key={h} columna={h} tabla={tabla} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />
                 ))}
               </tr>
             </thead>
@@ -183,7 +201,7 @@ export default function TabAsignaturas({ datos, onCambio, onError }) {
                   </td>
                 </tr>
               )}
-              {filas.map((a) => (
+              {tabla.ordenar(filas, VALORES).map((a) => (
                 <tr key={a.id} className="border-b border-line transition-colors hover:bg-line/40">
                   <td className="px-4 py-3">
                     <span className="rounded bg-line px-2 py-0.5 font-mono text-[11px] text-gray-300">{a.codigo}</span>
@@ -195,6 +213,12 @@ export default function TabAsignaturas({ datos, onCambio, onError }) {
                   <td className="px-4 py-3 text-gray-300">
                     {a.docentes.length ? a.docentes.slice(0, 3).join(', ') : <span className="text-gray-600">Sin docente</span>}
                     {a.docentes.length > 3 && <span className="text-gray-500">{` +${a.docentes.length - 3}`}</span>}
+                    <AvisoDocenteInactivo
+                      asignaciones={a.delCiclo}
+                      describir={(x) => `${datos.gradoPorId[x.idGrado]?.nombre || '—'} · Sección ${x.seccion}`}
+                      idCiclo={datos.cicloActivo?.id}
+                      onReasignar={onReasignar}
+                    />
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-1">
@@ -204,6 +228,7 @@ export default function TabAsignaturas({ datos, onCambio, onError }) {
                   <td className="px-4 py-3 font-display font-semibold text-white">{a.secciones}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1">
+                      <EnlaceAsignarDocente compacto idAsignatura={a.id} etiqueta={`Asignar ${a.nombre} a un docente`} />
                       <BotonIcono icono={Pencil} etiqueta={`Editar ${a.nombre}`} color="#F59E0B" onClick={() => setModal({ asignatura: a })} />
                       <BotonIcono icono={Trash2} etiqueta={`Eliminar ${a.nombre}`} color="#EF4444" onClick={() => setAEliminar(a)} />
                     </div>

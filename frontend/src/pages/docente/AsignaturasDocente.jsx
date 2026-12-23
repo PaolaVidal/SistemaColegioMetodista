@@ -100,7 +100,7 @@ export default function AsignaturasDocente() {
 
                 <p className="mb-4 text-[11px] text-gray-500">
                   {evaluaciones.length
-                    ? `${evaluaciones.length} evaluación(es) · ${periodos.map((p) => nombrePeriodo(p, c.periodos)).join(', ')}`
+                    ? `${evaluaciones.length} evaluación(es) · ${periodos.map((p) => nombrePeriodo(p)).join(', ')}`
                     : 'Sin evaluaciones creadas'}
                 </p>
 

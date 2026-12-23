@@ -62,7 +62,9 @@ export function cargarPortalEstudiante(idHijo) {
       estudiante: data.estudiante,
       matriculas: data.matriculas,
       clases,
-      evaluaciones: data.evaluaciones.map((e) => ({ ...e, ponderacion: Number(e.ponderacion) })),
+      evaluaciones: data.evaluaciones.map((e) => ({
+        ...e, ponderacion: Number(e.ponderacion), bloque: Number(e.bloque || 1),
+      })),
       notas: data.calificaciones.map((c) => {
         const e = evaluacionPorId[c.id_evaluacion];
         return {
@@ -70,6 +72,7 @@ export function cargarPortalEstudiante(idHijo) {
           idMatricula: c.id_matricula,
           idClase: e?.id_asignacion_curso,
           periodo: e?.periodo,
+          bloque: Number(e?.bloque || 1),
           nota: Number(c.nota),
           ponderacion: Number(e?.ponderacion || 0),
         };
@@ -93,6 +96,8 @@ export function cargarPortalEstudiante(idHijo) {
         };
       }),
       pagos: data.pagos,
+      // Historial completo (vigentes y anulados), del más reciente al más antiguo.
+      demeritos: data.demeritos || [],
     };
   });
 }

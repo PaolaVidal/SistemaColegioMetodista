@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Academico;
 
 use App\Http\Controllers\Api\Support\CrudController;
 use App\Services\RendimientoNotificacionService;
+use App\Support\Recuperacion;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -35,6 +36,7 @@ class CalificacionRegistroController extends CrudController
         if (! $coincide) {
             throw ValidationException::withMessages(['id_matricula' => 'La matrícula no pertenece al grupo evaluado.']);
         }
+        Recuperacion::validarNotas(DB::table('evaluaciones')->find($evaluacion), [(int) $matricula]);
     }
 
     protected function despuesDeGuardar(?object $anterior, ?object $nuevo): void

@@ -8,12 +8,15 @@ import {
 import Credenciales from '../../../components/cuentas/Credenciales';
 import credencialesDe from '../../../components/cuentas/credencialesDe';
 import Alerta from '../../../components/ui/Alerta';
+import BotonIcono from '../../../components/ui/BotonIcono';
 import Buscador from '../../../components/ui/Buscador';
 import Cargando from '../../../components/ui/Cargando';
 import EstadoBadge from '../../../components/ui/EstadoBadge';
 import Paginacion, { paginar } from '../../../components/ui/Paginacion';
 import SelectFiltro from '../../../components/ui/SelectFiltro';
 import StatCard from '../../../components/ui/StatCard';
+import ThOrden from '../../../components/ui/ThOrden';
+import useOrden from '../../../hooks/useOrden';
 import { mensajeError } from '../../../services/api';
 import { cargarResponsables } from '../../../services/responsables';
 import { iniciales, nombreCompleto } from '../../../utils/formato';
@@ -21,6 +24,16 @@ import ResponsableModal from './ResponsableModal';
 
 const FILAS = 10;
 const FILTROS_VACIOS = { buscar: '', vinculo: '', estado: '' };
+
+// Valor por el que se ordena cada columna de la tabla.
+const VALORES = {
+  Responsable: nombreCompleto,
+  DUI: (r) => r.dui,
+  Contacto: (r) => r.telefono,
+  'Estudiantes a cargo': (r) => r.estudiantes.length,
+  Cuenta: (r) => (r.id_usuario ? 'Con cuenta' : 'Sin cuenta'),
+  Estado: (r) => (r.activo ? 'Activo' : 'Inactivo'),
+};
 
 export default function Responsables() {
   const ubicacion = useLocation();
@@ -30,6 +43,7 @@ export default function Responsables() {
   const [aviso, setAviso] = useState('');
   const [filtros, setFiltros] = useState(FILTROS_VACIOS);
   const [pagina, setPagina] = useState(1);
+  const tabla = useOrden(() => setPagina(1));
   const [modal, setModal] = useState(null); // { responsable | null }
   const [credenciales, setCredenciales] = useState(null);
 
@@ -65,7 +79,7 @@ export default function Responsables() {
   if (error && !datos) return <Alerta>{error}</Alerta>;
   if (!datos) return <Cargando texto="Cargando responsables..." />;
 
-  const { pagina: paginaActual, totalPaginas, filas } = paginar(filtrados, pagina, FILAS);
+  const { pagina: paginaActual, totalPaginas, filas } = paginar(tabla.ordenar(filtrados, VALORES), pagina, FILAS);
   const hayFiltros = Object.values(filtros).some(Boolean);
   const { responsables } = datos;
 
@@ -148,7 +162,7 @@ export default function Responsables() {
             <thead>
               <tr className="border-b border-line bg-base">
                 {['Responsable', 'DUI', 'Contacto', 'Estudiantes a cargo', 'Cuenta', 'Estado', 'Acciones'].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400">{h}</th>
+                  <ThOrden key={h} columna={h} tabla={tabla} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />
                 ))}
               </tr>
             </thead>
@@ -197,16 +211,12 @@ export default function Responsables() {
                   </td>
                   <td className="px-4 py-3"><EstadoBadge activo={r.activo} /></td>
                   <td className="px-4 py-3">
-                    <button
-                      type="button"
+                    <BotonIcono
+                      icono={Pencil}
+                      etiqueta={`Editar a ${nombreCompleto(r)}`}
+                      color="#F59E0B"
                       onClick={() => { setAviso(''); setModal({ responsable: r }); }}
-                      title="Editar"
-                      aria-label={`Editar a ${nombreCompleto(r)}`}
-                      className="rounded-lg p-1.5 text-gray-400 opacity-70 transition-all group-hover:opacity-100 hover:bg-[#F59E0B]/10
-                        hover:text-[#F59E0B]"
-                    >
-                      <Pencil size={14} />
-                    </button>
+                    />
                   </td>
                 </tr>
               ))}

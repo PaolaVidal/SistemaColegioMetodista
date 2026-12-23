@@ -290,7 +290,7 @@ export default function TareasDocente() {
                     {limite && <span className="mr-1 text-[11px] font-semibold" style={{ color: limite.color }}>{limite.texto}</span>}
                     {t.estado === 'borrador' && <BotonIcono icono={Send} etiqueta="Publicar" color="#10B981" onClick={() => cambiarEstado(t, 'publicada')} />}
                     {t.estado === 'publicada' && (
-                      <BotonIcono icono={CheckCircle} etiqueta="Marcar como finalizada" color="#A78BFA" onClick={() => cambiarEstado(t, 'finalizada')} />
+                      <BotonIcono icono={CheckCircle} etiqueta="Marcar como finalizada" texto="Finalizar" color="#A78BFA" onClick={() => cambiarEstado(t, 'finalizada')} />
                     )}
                     <BotonIcono icono={Pencil} etiqueta="Editar" color="#e58fa8" onClick={() => setModal(t)} />
                     <BotonIcono icono={Trash2} etiqueta="Eliminar" color="#EF4444" onClick={() => setEliminando(t)} />

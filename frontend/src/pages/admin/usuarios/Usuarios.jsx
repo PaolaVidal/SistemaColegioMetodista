@@ -5,6 +5,7 @@ import {
   CheckCircle, Eye, Filter, Pencil, Plus, ToggleLeft, ToggleRight, Users, XCircle,
 } from 'lucide-react';
 import Alerta from '../../../components/ui/Alerta';
+import BotonIcono from '../../../components/ui/BotonIcono';
 import Buscador from '../../../components/ui/Buscador';
 import Cargando from '../../../components/ui/Cargando';
 import EstadoBadge from '../../../components/ui/EstadoBadge';
@@ -12,6 +13,8 @@ import Paginacion, { paginar } from '../../../components/ui/Paginacion';
 import Pill from '../../../components/ui/Pill';
 import SelectFiltro from '../../../components/ui/SelectFiltro';
 import StatCard from '../../../components/ui/StatCard';
+import ThOrden from '../../../components/ui/ThOrden';
+import useOrden from '../../../hooks/useOrden';
 import { mensajeError } from '../../../services/api';
 import { cargarUsuarios, guardarUsuario } from '../../../services/usuarios';
 import useAuthStore from '../../../store/authStore';
@@ -22,6 +25,16 @@ import UsuarioModal from './UsuarioModal';
 const FILAS = 10;
 const FILTROS_VACIOS = { buscar: '', rol: '', estado: '' };
 
+// Valor por el que se ordena cada columna de la tabla.
+const VALORES = {
+  Usuario: (u) => u.nombre_usuario,
+  'Correo electrónico': (u) => u.correo,
+  Rol: (u) => u.rol,
+  Estado: (u) => (u.activo ? 'Activo' : 'Inactivo'),
+  'Último acceso': (u) => u.ultimo_login,
+  Registro: (u) => u.created_at,
+};
+
 export default function Usuarios() {
   const usuarioActual = useAuthStore((s) => s.usuario);
   const [datos, setDatos] = useState(null);
@@ -29,6 +42,7 @@ export default function Usuarios() {
   const [aviso, setAviso] = useState('');
   const [filtros, setFiltros] = useState(FILTROS_VACIOS);
   const [pagina, setPagina] = useState(1);
+  const tabla = useOrden(() => setPagina(1));
   const [modal, setModal] = useState(null); // { modo: 'crear' | 'editar' | 'ver', usuario }
   const [procesando, setProcesando] = useState(null);
 
@@ -49,7 +63,7 @@ export default function Usuarios() {
     const termino = filtros.buscar.trim().toLowerCase();
     return (datos?.usuarios || [])
       .filter((u) => !termino || u.nombre_usuario.toLowerCase().includes(termino)
-        || u.correo.toLowerCase().includes(termino)
+        || (u.correo || '').toLowerCase().includes(termino)
         || (u.persona && nombreCompleto(u.persona).toLowerCase().includes(termino)))
       .filter((u) => !filtros.rol || String(u.id_rol) === filtros.rol)
       .filter((u) => !filtros.estado || String(u.activo) === filtros.estado)
@@ -59,7 +73,7 @@ export default function Usuarios() {
   if (error && !datos) return <Alerta>{error}</Alerta>;
   if (!datos) return <Cargando texto="Cargando usuarios..." />;
 
-  const { pagina: paginaActual, totalPaginas, filas } = paginar(filtrados, pagina, FILAS);
+  const { pagina: paginaActual, totalPaginas, filas } = paginar(tabla.ordenar(filtrados, VALORES), pagina, FILAS);
   const activos = datos.usuarios.filter((u) => u.activo).length;
   const hayFiltros = Object.values(filtros).some(Boolean);
 
@@ -162,7 +176,7 @@ export default function Usuarios() {
             <thead>
               <tr className="border-b border-line bg-base">
                 {['Usuario', 'Correo electrónico', 'Rol', 'Estado', 'Último acceso', 'Registro', 'Acciones'].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400">{h}</th>
+                  <ThOrden key={h} columna={h} tabla={tabla} className="px-2.5 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />
                 ))}
               </tr>
             </thead>
@@ -178,14 +192,14 @@ export default function Usuarios() {
               {filas.map((u, i) => {
                 const { color, icono } = estiloRol(u.rol);
                 const esPropio = u.id === usuarioActual?.id;
-                let tituloEstado = u.activo ? 'Desactivar' : 'Activar';
+                let tituloEstado = `${u.activo ? 'Desactivar' : 'Activar'} usuario ${u.nombre_usuario}`;
                 if (esPropio) tituloEstado = 'No puede desactivar su propia cuenta';
                 return (
                   <tr
                     key={u.id}
                     className={`border-b border-line transition-colors hover:bg-line/60 ${u.activo ? '' : 'opacity-65'}`}
                   >
-                    <td className="px-4 py-3">
+                    <td className="px-2.5 py-3">
                       <div className="flex items-center gap-3">
                         <div
                           className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold text-white
@@ -202,42 +216,33 @@ export default function Usuarios() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-gray-300">{u.correo}</td>
-                    <td className="px-4 py-3"><Pill color={color} icono={icono}>{u.rol}</Pill></td>
-                    <td className="px-4 py-3"><EstadoBadge activo={u.activo} /></td>
-                    <td className="px-4 py-3 whitespace-nowrap text-gray-400">{u.ultimo_login ? fechaCorta(u.ultimo_login) : 'Nunca'}</td>
-                    <td className="px-4 py-3 whitespace-nowrap text-gray-400">{fechaCorta(u.created_at)}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-2.5 py-3 text-gray-300">{u.correo || <span className="text-gray-600">Sin correo</span>}</td>
+                    <td className="px-2.5 py-3"><Pill color={color} icono={icono}>{u.rol}</Pill></td>
+                    <td className="px-2.5 py-3"><EstadoBadge activo={u.activo} /></td>
+                    <td className="px-2.5 py-3 whitespace-nowrap text-gray-400">{u.ultimo_login ? fechaCorta(u.ultimo_login) : 'Nunca'}</td>
+                    <td className="px-2.5 py-3 whitespace-nowrap text-gray-400">{fechaCorta(u.created_at)}</td>
+                    <td className="px-2.5 py-3">
                       <div className="flex items-center gap-1">
-                        <button
-                          type="button"
+                        <BotonIcono
+                          icono={Eye}
+                          etiqueta={`Ver usuario ${u.nombre_usuario}`}
+                          color="#e58fa8"
                           onClick={() => setModal({ modo: 'ver', usuario: u })}
-                          title="Ver"
-                          aria-label={`Ver usuario ${u.nombre_usuario}`}
-                          className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-brand/10 hover:text-brand-soft"
-                        >
-                          <Eye size={14} />
-                        </button>
-                        <button
-                          type="button"
+                        />
+                        <BotonIcono
+                          icono={Pencil}
+                          etiqueta={`Editar usuario ${u.nombre_usuario}`}
+                          color="#F59E0B"
                           onClick={() => { setAviso(''); setModal({ modo: 'editar', usuario: u }); }}
-                          title="Editar"
-                          aria-label={`Editar usuario ${u.nombre_usuario}`}
-                          className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-[#F59E0B]/10 hover:text-[#F59E0B]"
-                        >
-                          <Pencil size={14} />
-                        </button>
-                        <button
-                          type="button"
+                        />
+                        <BotonIcono
+                          icono={u.activo ? ToggleRight : ToggleLeft}
+                          etiqueta={tituloEstado}
+                          texto={u.activo ? 'Desactivar' : 'Activar'}
+                          color={u.activo ? '#EF4444' : '#10B981'}
+                          deshabilitado={esPropio || procesando === u.id}
                           onClick={() => alternarEstado(u)}
-                          disabled={esPropio || procesando === u.id}
-                          title={tituloEstado}
-                          aria-label={`${u.activo ? 'Desactivar' : 'Activar'} usuario ${u.nombre_usuario}`}
-                          className={`rounded-lg p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-30
-                            ${u.activo ? 'text-gray-400 hover:text-[#EF4444]' : 'text-[#10B981] hover:text-[#34D399]'}`}
-                        >
-                          {u.activo ? <ToggleRight size={16} /> : <ToggleLeft size={16} />}
-                        </button>
+                        />
                       </div>
                     </td>
                   </tr>
@@ -261,6 +266,7 @@ export default function Usuarios() {
           modo={modal.modo}
           usuario={modal.usuario}
           roles={datos.roles}
+          sinCuenta={datos.sinCuenta}
           onClose={() => setModal(null)}
           onEditar={() => setModal({ modo: 'editar', usuario: modal.usuario })}
           onGuardado={alGuardar}

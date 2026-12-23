@@ -139,7 +139,7 @@ export default function ResponsableModal({
             placeholder="0000-0000"
           />
         </Field>
-        <Field id="resp-correo" etiqueta="Correo electrónico">
+        <Field id="resp-correo" etiqueta="Correo electrónico (opcional)">
           <input
             id="resp-correo"
             name="correo"
@@ -148,7 +148,7 @@ export default function ResponsableModal({
             maxLength={50}
             value={form.correo}
             onChange={alEscribir}
-            placeholder="Opcional"
+            placeholder="correo@ejemplo.com"
           />
         </Field>
         <Field id="resp-activo" etiqueta="Estado">

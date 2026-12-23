@@ -5,7 +5,9 @@ import Boton from '../../../components/ui/Boton';
 import Field from '../../../components/ui/Field';
 import { mensajeError } from '../../../services/api';
 import { guardarDocente } from '../../../services/docentes';
-import { MASCARAS, PATRON_DUI, PATRON_TELEFONO } from '../../../utils/formato';
+import {
+  MASCARAS, PATRON_DUI, PATRON_NIP, PATRON_TELEFONO,
+} from '../../../utils/formato';
 
 const CAMPOS = [
   {
@@ -21,6 +23,9 @@ const CAMPOS = [
     campo: 'telefono', etiqueta: 'Teléfono *', placeholder: '7000-0000', max: 9, grupo: 'personal', mascara: 'telefono',
   },
   {
+    campo: 'nip', etiqueta: 'NIP', placeholder: 'Opcional, 9 caracteres', max: 9, grupo: 'laboral', mascara: 'nip', teclado: 'text',
+  },
+  {
     campo: 'numero_isss', etiqueta: 'Número ISSS', placeholder: 'Opcional', max: 15, grupo: 'laboral',
   },
   {
@@ -34,6 +39,7 @@ function formularioDesde(docente) {
     apellidos: docente?.apellidos || '',
     dui: docente?.dui || '',
     telefono: docente?.telefono || '',
+    nip: docente?.nip || '',
     numero_isss: docente?.numero_isss || '',
     afp: docente?.afp || '',
     activo: docente ? Boolean(docente.activo) : true,
@@ -46,6 +52,7 @@ function validar(form) {
   }
   if (!PATRON_DUI.test(form.dui.trim())) return 'El DUI debe tener el formato 00000000-0.';
   if (!PATRON_TELEFONO.test(form.telefono.trim())) return 'El teléfono debe tener el formato 0000-0000.';
+  if (form.nip && !PATRON_NIP.test(form.nip)) return 'El NIP debe tener 9 caracteres (letras, números o guiones).';
   return '';
 }
 
@@ -88,7 +95,7 @@ export default function DocenteForm({ docente, onGuardado, onCancel }) {
           value={form[c.campo]}
           onChange={alEscribir}
           maxLength={c.max}
-          inputMode={c.mascara ? 'numeric' : undefined}
+          inputMode={c.teclado || (c.mascara ? 'numeric' : undefined)}
           placeholder={c.placeholder}
           className="input-field py-2.5 text-sm"
         />

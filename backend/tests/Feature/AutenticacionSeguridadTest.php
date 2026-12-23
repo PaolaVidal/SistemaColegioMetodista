@@ -43,7 +43,10 @@ class AutenticacionSeguridadTest extends SeguridadTestCase
             $this->assertSame($version + 1, $usuario->fresh()->version_sesion);
             $this->conToken('GET', '/api/auth/me', $token)->assertUnauthorized();
         }
-        $this->postJson('/api/auth/login', ['correo' => $usuario->correo, 'contrasena' => 'otra-clave'])->assertUnauthorized();
+        // La cuenta está desactivada: con la contraseña correcta se le explica la razón.
+        $this->postJson('/api/auth/login', ['correo' => $usuario->correo, 'contrasena' => 'otra-clave'])
+            ->assertForbidden()->assertJsonPath('message', fn ($m) => str_contains($m, 'desactivada'));
+        $this->postJson('/api/auth/login', ['correo' => $usuario->correo, 'contrasena' => 'incorrecta'])->assertUnauthorized();
     }
 
     public function test_login_attempts_are_limited(): void
