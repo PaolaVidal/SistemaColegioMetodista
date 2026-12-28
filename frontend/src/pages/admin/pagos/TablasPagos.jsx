@@ -1,10 +1,10 @@
 import {
-  CheckCircle, DollarSign, Eye, Users, Wallet,
+  CalendarClock, CheckCircle, DollarSign, Eye, Trash2, Users, Wallet,
 } from 'lucide-react';
 import BotonIcono from '../../../components/ui/BotonIcono';
 import Pill from '../../../components/ui/Pill';
 import ThOrden from '../../../components/ui/ThOrden';
-import { diasVencido } from '../../../services/pagos';
+import { diasVencido, porCobrar } from '../../../services/pagos';
 import {
   dinero, fechaCorta, iniciales, nombreCompleto,
 } from '../../../utils/formato';
@@ -82,17 +82,33 @@ function CeldaEstudiante({ estudiante, alerta }) {
   );
 }
 
-function BotonesCuenta({ cuenta, onVer, onPagar }) {
+function BotonesCuenta({
+  cuenta, onVer, onPagar, onReagendar, onQuitar,
+}) {
   return (
     <div className="flex items-center gap-1">
-      {cuenta.estado !== 'pagado' && (
-        <BotonIcono
-          icono={Wallet}
-          etiqueta={`Registrar pago de ${nombreCompleto(cuenta.estudiante)}`}
-          texto="Registrar pago"
-          color="#10B981"
-          onClick={() => onPagar(cuenta)}
-        />
+      {porCobrar(cuenta) && (
+        <>
+          <BotonIcono
+            icono={Wallet}
+            etiqueta={`Registrar pago de ${nombreCompleto(cuenta.estudiante)}`}
+            texto="Registrar pago"
+            color="#10B981"
+            onClick={() => onPagar(cuenta)}
+          />
+          <BotonIcono
+            icono={CalendarClock}
+            etiqueta={`Reagendar cobro de ${nombreCompleto(cuenta.estudiante)}`}
+            color="#F59E0B"
+            onClick={() => onReagendar(cuenta)}
+          />
+          <BotonIcono
+            icono={Trash2}
+            etiqueta={`Quitar cobro a ${nombreCompleto(cuenta.estudiante)}`}
+            color="#EF4444"
+            onClick={() => onQuitar(cuenta)}
+          />
+        </>
       )}
       <BotonIcono
         icono={Eye}
@@ -107,7 +123,7 @@ function BotonesCuenta({ cuenta, onVer, onPagar }) {
 
 // Cuentas por cobrar (pestañas "Cuentas" y "Pendientes").
 export function TablaCuentas({
-  cuentas, tabla, onVer, onPagar, vacio = 'Sin resultados',
+  cuentas, tabla, onVer, onPagar, onReagendar, onQuitar, vacio = 'Sin resultados',
 }) {
   return (
     <table className="w-full text-xs">
@@ -128,7 +144,9 @@ export function TablaCuentas({
               </td>
               <td className="px-4 py-3 whitespace-nowrap text-gray-400">{fechaCorta(c.fecha_vencimiento)}</td>
               <td className="px-4 py-3">
-                <p className="font-display font-bold text-white">{dinero(c.total)}</p>
+                <p className={`font-display font-bold ${c.estado === 'cancelado' ? 'text-gray-500 line-through' : 'text-white'}`}>
+                  {dinero(c.total)}
+                </p>
                 {c.abonado > 0 && c.estado !== 'pagado' && (
                   <p className="text-[10px] text-brand-soft">{`Abonado ${dinero(c.abonado)}`}</p>
                 )}
@@ -142,9 +160,18 @@ export function TablaCuentas({
                   {c.estado === 'vencido' && (
                     <p className="ml-1 text-[10px] text-[#EF4444]">{`${diasVencido(c.fecha_vencimiento)} días vencido`}</p>
                   )}
+                  {c.estado === 'cancelado' && <p className="ml-1 text-[10px] text-gray-500">Arancel desactivado</p>}
                 </div>
               </td>
-              <td className="px-4 py-3"><BotonesCuenta cuenta={c} onVer={onVer} onPagar={onPagar} /></td>
+              <td className="px-4 py-3">
+                <BotonesCuenta
+                  cuenta={c}
+                  onVer={onVer}
+                  onPagar={onPagar}
+                  onReagendar={onReagendar}
+                  onQuitar={onQuitar}
+                />
+              </td>
             </tr>
           );
         })}
@@ -204,10 +231,12 @@ export function TablaEstados({ estados, tabla, onVer }) {
   );
 }
 
-export function TablaPagosRecibidos({ pagos, tabla, onVer }) {
+export function TablaPagosRecibidos({
+  pagos, tabla, onVer, onEliminar,
+}) {
   return (
     <table className="w-full text-xs">
-      <Encabezados tabla={tabla} columnas={['Estudiante', 'Concepto', 'Cuenta', 'Fecha de pago', 'Comprobante', 'Monto', '']} />
+      <Encabezados tabla={tabla} columnas={['Estudiante', 'Concepto', 'Cuenta', 'Fecha de pago', 'Comprobante', 'Monto', 'Acciones']} />
       <tbody>
         {pagos.length === 0 && <FilaVacia columnas={7} icono={DollarSign} texto="Sin pagos registrados" />}
         {pagos.map((p) => (
@@ -219,15 +248,23 @@ export function TablaPagosRecibidos({ pagos, tabla, onVer }) {
             <td className="px-4 py-3 font-mono text-[11px] text-gray-400">{p.numero_comprobante}</td>
             <td className="px-4 py-3 font-display font-bold text-[#10B981]">{dinero(p.monto_pago)}</td>
             <td className="px-4 py-3">
-              {p.cuenta && (
+              <div className="flex items-center gap-0.5">
+                {p.cuenta && (
+                  <BotonIcono
+                    icono={Eye}
+                    etiqueta={`Ver estado de cuenta de ${nombreCompleto(p.estudiante)}`}
+                    texto="Ver cuenta"
+                    color="#e58fa8"
+                    onClick={() => onVer(p.cuenta.id_estudiante)}
+                  />
+                )}
                 <BotonIcono
-                  icono={Eye}
-                  etiqueta={`Ver estado de cuenta de ${nombreCompleto(p.estudiante)}`}
-                  texto="Ver cuenta"
-                  color="#e58fa8"
-                  onClick={() => onVer(p.cuenta.id_estudiante)}
+                  icono={Trash2}
+                  etiqueta={`Eliminar pago ${p.numero_comprobante}`}
+                  color="#EF4444"
+                  onClick={() => onEliminar(p)}
                 />
-              )}
+              </div>
             </td>
           </tr>
         ))}

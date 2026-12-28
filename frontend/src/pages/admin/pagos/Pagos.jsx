@@ -3,8 +3,8 @@ import {
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  Activity, AlertTriangle, BadgePercent, Calendar, Clock, DollarSign, Filter, GraduationCap, Receipt, RotateCcw, Tag,
-  TrendingUp,
+  Activity, AlertTriangle, BadgePercent, Calendar, Clock, DollarSign, Filter, GraduationCap, History, Receipt,
+  RotateCcw, Tag, TrendingUp,
   Users, Wallet,
 } from 'lucide-react';
 import Alerta from '../../../components/ui/Alerta';
@@ -14,11 +14,15 @@ import Paginacion, { paginar } from '../../../components/ui/Paginacion';
 import SelectFiltro from '../../../components/ui/SelectFiltro';
 import useOrden from '../../../hooks/useOrden';
 import { mensajeError } from '../../../services/api';
-import { cargarFinanzas } from '../../../services/pagos';
+import { cargarFinanzas, comprometido, porCobrar as seCobra } from '../../../services/pagos';
 import { dinero, nombreCompleto } from '../../../utils/formato';
 import ArancelesDescuentos from './aranceles/ArancelesDescuentos';
+import EliminarPagoModal from './EliminarPagoModal';
 import EstadoCuentaDrawer from './EstadoCuentaDrawer';
 import { ESTADOS_CUENTA, PRIORIDAD } from './estados';
+import PagosEliminadosModal from './PagosEliminadosModal';
+import QuitarCobroModal from './QuitarCobroModal';
+import ReagendarModal from './ReagendarModal';
 import RegistrarPagoModal from './RegistrarPagoModal';
 import {
   TablaCuentas, TablaEstados, TablaPagosRecibidos, VALORES_PAGOS,
@@ -70,6 +74,11 @@ export default function Pagos() {
   const tabla = useOrden(() => setPagina(1));
   const [idEstudianteDrawer, setIdEstudianteDrawer] = useState(null);
   const [cuentaAPagar, setCuentaAPagar] = useState(null);
+  const [cuentaAQuitar, setCuentaAQuitar] = useState(null);
+  const [cuentaAReagendar, setCuentaAReagendar] = useState(null);
+  const [arancelFiltrado, setArancelFiltrado] = useState(null); // Muestra solo los pagos de ese arancel
+  const [pagoAEliminar, setPagoAEliminar] = useState(null);
+  const [verEliminados, setVerEliminados] = useState(false);
 
   const cargar = useCallback(async () => {
     try {
@@ -105,7 +114,7 @@ export default function Pagos() {
     .sort((a, b) => String(b.fecha_vencimiento).localeCompare(String(a.fecha_vencimiento))), [datos, filtros, termino]);
 
   const pendientes = useMemo(() => cuentasFiltradas
-    .filter((c) => c.estado !== 'pagado')
+    .filter(seCobra)
     .sort((a, b) => PRIORIDAD[a.estadoVisible] - PRIORIDAD[b.estadoVisible]
       || String(a.fecha_vencimiento).localeCompare(String(b.fecha_vencimiento))), [cuentasFiltradas]);
 
@@ -116,7 +125,7 @@ export default function Pagos() {
       const propias = datos.cuentas.filter((c) => c.id_estudiante === e.id);
       return {
         ...e,
-        total: propias.reduce((s, c) => s + c.total, 0),
+        total: propias.reduce((s, c) => s + comprometido(c), 0),
         pagado: propias.reduce((s, c) => s + c.abonado, 0),
         pendiente: propias.filter((c) => c.estado === 'pendiente').reduce((s, c) => s + c.saldo, 0),
         vencido: propias.filter((c) => c.estado === 'vencido').reduce((s, c) => s + c.saldo, 0),
@@ -130,8 +139,9 @@ export default function Pagos() {
     () => (datos?.pagos || [])
       .filter((p) => coincideEstudiante(p.estudiante, termino))
       .filter((p) => !filtros.grado || String(p.estudiante?.idGrado) === filtros.grado)
+      .filter((p) => !arancelFiltrado || p.cuenta?.id_arancel === arancelFiltrado.id)
       .sort((a, b) => String(b.fecha_pago).localeCompare(String(a.fecha_pago)) || b.id - a.id),
-    [datos, filtros.grado, termino],
+    [datos, filtros.grado, termino, arancelFiltrado],
   );
 
   if (error && !datos) return <Alerta>{error}</Alerta>;
@@ -164,6 +174,26 @@ export default function Pagos() {
 
   async function alRegistrarPago(mensaje) {
     setCuentaAPagar(null);
+    setAviso(mensaje);
+    await cargar();
+  }
+
+  function abrirPestana(id) {
+    setPestana(id);
+    setPagina(1);
+    setArancelFiltrado(null);
+  }
+
+  // Desde un arancel que no se puede eliminar: muestra todos sus pagos, sin otros filtros.
+  function verPagosDeArancel(arancel) {
+    abrirPestana('recibidos');
+    setFiltros(FILTROS_VACIOS);
+    setAviso('');
+    setArancelFiltrado(arancel);
+  }
+
+  async function alEliminarPago(mensaje) {
+    setPagoAEliminar(null);
     setAviso(mensaje);
     await cargar();
   }
@@ -207,7 +237,7 @@ export default function Pagos() {
             type="button"
             role="tab"
             aria-selected={pestana === p.id}
-            onClick={() => { setPestana(p.id); setPagina(1); }}
+            onClick={() => abrirPestana(p.id)}
             className={`flex items-center gap-2 rounded-lg px-4 py-2 font-display text-xs font-semibold transition-all
               ${pestana === p.id ? 'bg-brand text-white' : 'text-gray-500 hover:text-gray-300'}`}
           >
@@ -250,7 +280,27 @@ export default function Pagos() {
         </div>
       )}
 
-      {enAranceles && <ArancelesDescuentos key={pestana} vista={pestana} onCambio={cargar} />}
+      {enAranceles && (
+        <ArancelesDescuentos key={pestana} vista={pestana} onCambio={cargar} onVerPagos={verPagosDeArancel} />
+      )}
+
+      {pestana === 'recibidos' && arancelFiltrado && (
+        <div
+          className="flex flex-wrap items-center gap-3 rounded-xl border border-brand/40 bg-brand/10 px-4 py-3
+            text-xs text-gray-300"
+        >
+          <Tag size={14} className="text-brand-soft" />
+          <span>
+            {datos.pagos.some((p) => p.cuenta?.id_arancel === arancelFiltrado.id)
+              ? `Pagos del arancel «${arancelFiltrado.nombre_concepto}». Elimine solo los que se registraron por error.`
+              : `El arancel «${arancelFiltrado.nombre_concepto}» ya no tiene pagos. Ahora puede eliminarlo.`}
+          </span>
+          <div className="ml-auto flex gap-4">
+            <button type="button" className="text-gray-400 hover:text-white" onClick={() => abrirPestana('recibidos')}>Ver todos los pagos</button>
+            <button type="button" className="font-semibold text-brand-soft hover:underline" onClick={() => abrirPestana('aranceles')}>Volver a aranceles</button>
+          </div>
+        </div>
+      )}
 
       {!enAranceles && (
       <div className="rounded-xl border border-line bg-card p-4">
@@ -282,7 +332,7 @@ export default function Pagos() {
               onChange={(v) => cambiarFiltro('estado', v)}
             >
               {Object.entries(ESTADOS_CUENTA)
-                .filter(([clave]) => pestana === 'cuentas' || clave !== 'pagado')
+                .filter(([clave]) => pestana === 'cuentas' || !['pagado', 'cancelado'].includes(clave))
                 .map(([clave, { etiqueta }]) => <option key={clave} value={clave}>{etiqueta}</option>)}
             </SelectFiltro>
           )}
@@ -305,6 +355,16 @@ export default function Pagos() {
             </button>
           )}
           <span className="ml-auto text-xs text-gray-500">{`${listas[pestana].length} registros`}</span>
+          {pestana === 'recibidos' && (
+            <button
+              type="button"
+              onClick={() => setVerEliminados(true)}
+              className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 font-display text-xs font-semibold
+                text-gray-400 transition-colors hover:bg-line hover:text-white"
+            >
+              <History size={13} />Pagos eliminados
+            </button>
+          )}
         </div>
       </div>
       )}
@@ -313,7 +373,14 @@ export default function Pagos() {
       <div className="overflow-hidden rounded-xl border border-line bg-card">
         <div className="overflow-x-auto">
           {pestana === 'cuentas' && (
-            <TablaCuentas cuentas={filas} tabla={tabla} onVer={setIdEstudianteDrawer} onPagar={setCuentaAPagar} />
+            <TablaCuentas
+              cuentas={filas}
+              tabla={tabla}
+              onVer={setIdEstudianteDrawer}
+              onPagar={setCuentaAPagar}
+              onReagendar={setCuentaAReagendar}
+              onQuitar={setCuentaAQuitar}
+            />
           )}
           {pestana === 'estados' && <TablaEstados estados={filas} tabla={tabla} onVer={setIdEstudianteDrawer} />}
           {pestana === 'pendientes' && (
@@ -322,10 +389,19 @@ export default function Pagos() {
               tabla={tabla}
               onVer={setIdEstudianteDrawer}
               onPagar={setCuentaAPagar}
+              onReagendar={setCuentaAReagendar}
+              onQuitar={setCuentaAQuitar}
               vacio="Sin pagos pendientes"
             />
           )}
-          {pestana === 'recibidos' && <TablaPagosRecibidos pagos={filas} tabla={tabla} onVer={setIdEstudianteDrawer} />}
+          {pestana === 'recibidos' && (
+            <TablaPagosRecibidos
+              pagos={filas}
+              tabla={tabla}
+              onVer={setIdEstudianteDrawer}
+              onEliminar={setPagoAEliminar}
+            />
+          )}
         </div>
         <Paginacion
           pagina={paginaActual}
@@ -345,6 +421,44 @@ export default function Pagos() {
           pagos={datos.pagos.filter((p) => p.cuenta?.id_estudiante === estudianteDrawer.id)}
           onClose={() => setIdEstudianteDrawer(null)}
           onRegistrarPago={setCuentaAPagar}
+        />
+      )}
+      {verEliminados && <PagosEliminadosModal onClose={() => setVerEliminados(false)} />}
+      {pagoAEliminar && (
+        <EliminarPagoModal
+          pago={pagoAEliminar}
+          onClose={() => setPagoAEliminar(null)}
+          onEliminado={alEliminarPago}
+        />
+      )}
+      {cuentaAQuitar && (
+        <QuitarCobroModal
+          cuenta={cuentaAQuitar}
+          cuotas={datos.cuentas.filter((c) => c.id_estudiante === cuentaAQuitar.id_estudiante
+            && c.id_arancel === cuentaAQuitar.id_arancel && seCobra(c) && !c.abonado)}
+          onClose={() => setCuentaAQuitar(null)}
+          onQuitado={async (mensaje) => {
+            setCuentaAQuitar(null);
+            setAviso(mensaje);
+            await cargar();
+          }}
+          onVerPagos={() => {
+            const { codigo_nie: nie } = cuentaAQuitar.estudiante;
+            setCuentaAQuitar(null);
+            abrirPestana('recibidos');
+            setFiltros({ ...FILTROS_VACIOS, buscar: nie });
+          }}
+        />
+      )}
+      {cuentaAReagendar && (
+        <ReagendarModal
+          cuenta={cuentaAReagendar}
+          onClose={() => setCuentaAReagendar(null)}
+          onReagendado={async (mensaje) => {
+            setCuentaAReagendar(null);
+            setAviso(mensaje);
+            await cargar();
+          }}
         />
       )}
       {cuentaAPagar && (

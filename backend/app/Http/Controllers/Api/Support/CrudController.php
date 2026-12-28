@@ -18,6 +18,9 @@ abstract class CrudController extends Controller
     /** El panel descarga catálogos completos; 500 filas por página reduce las solicitudes. */
     private const MAXIMO_POR_PAGINA = 500;
 
+    /** Tablas cuyos cambios guarda la auditoría mediante un trigger. */
+    private const AUDITADAS = ['calificaciones', 'aranceles_base', 'cuentas_por_cobrar', 'pagos', 'descuentos_alumnos'];
+
     protected string $tabla;
 
     public function index(Request $request)
@@ -158,7 +161,7 @@ abstract class CrudController extends Controller
 
     private function contextoAuditoria(): void
     {
-        if ($this->tabla === 'calificaciones') {
+        if (in_array($this->tabla, self::AUDITADAS, true)) {
             app(ContextoAuditoriaService::class)->establecer(request()->user()->id);
         }
     }

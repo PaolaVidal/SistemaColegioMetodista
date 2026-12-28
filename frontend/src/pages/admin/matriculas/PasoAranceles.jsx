@@ -1,6 +1,8 @@
 import { BadgePercent, Check, X } from 'lucide-react';
-import { TIPOS_COBRO, calcularDescuento, mesesACobrar } from '../../../services/aranceles';
-import { dinero } from '../../../utils/formato';
+import {
+  TIPOS_COBRO, calcularDescuento, mesesACobrar, vencimientoUnico,
+} from '../../../services/aranceles';
+import { dinero, fechaCorta } from '../../../utils/formato';
 import EditorDescuento, {
   datosDescuento, descuentoDesde, descuentoVacio, validarDescuento,
 } from '../pagos/aranceles/EditorDescuento';
@@ -89,7 +91,8 @@ export default function PasoAranceles({
               <div className="min-w-0 flex-1">
                 <p className="font-display text-sm font-semibold text-white">{a.nombre_concepto}</p>
                 <p className="text-[11px] text-gray-500">
-                  {`${TIPOS_COBRO[a.tipo_cobro]} · ${dinero(a.monto_estandar)}${a.tipo_cobro === 'mensual' ? ` × ${cuotas} cuota(s)` : ''} · vence el día ${a.dia_vencimiento_mes}`}
+                  {`${TIPOS_COBRO[a.tipo_cobro]} · ${dinero(a.monto_estandar)}${a.tipo_cobro === 'mensual' ? ` × ${cuotas} cuota(s)` : ''}`}
+                  {` · vence el ${a.tipo_cobro === 'mensual' ? `día ${a.dia_vencimiento_mes}` : fechaCorta(vencimientoUnico(a))}`}
                   {Number(a.recargo_mora) > 0 && ` · mora ${dinero(a.recargo_mora)}`}
                 </p>
               </div>

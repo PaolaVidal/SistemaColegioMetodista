@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Policies\Api\ResourcePolicy;
+use App\Services\ContextoAuditoriaService;
 use App\Services\CuentasCobroService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,7 @@ class InscripcionController extends Controller
         ]);
 
         $resultado = DB::transaction(function () use ($datos, $request, $cobros) {
+            app(ContextoAuditoriaService::class)->establecer($request->user()->id, 'Matriculó al estudiante');
             $this->validarMatricula($datos);
             $idMatricula = DB::table('matriculas')->insertGetId([
                 'id_estudiante' => $datos['id_estudiante'],
@@ -52,9 +54,12 @@ class InscripcionController extends Controller
 
             $cuentas = [];
             foreach ($request->input('aranceles', []) as $elegido) {
-                $arancel = DB::table('aranceles_base')->where('id', $elegido['id'])->first();
+                $arancel = DB::table('aranceles_base')->where('id', $elegido['id'])->sharedLock()->first();
                 if ((int) $arancel->id_ciclo !== (int) $datos['id_ciclo']) {
                     throw ValidationException::withMessages(['aranceles' => "El arancel {$arancel->nombre_concepto} no pertenece al ciclo de la matrícula."]);
+                }
+                if (! $arancel->activo) {
+                    throw ValidationException::withMessages(['aranceles' => "El arancel {$arancel->nombre_concepto} está desactivado."]);
                 }
                 if (array_key_exists('descuento', $elegido)) {
                     $this->guardarDescuento((int) $datos['id_estudiante'], $arancel, $elegido['descuento']);

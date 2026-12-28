@@ -1,5 +1,6 @@
 import api from './api';
 import { enCache } from './cache';
+import { estadoVisible } from './pagos';
 import { promedio, promedioPonderado } from '../utils/notas';
 
 // Portal del estudiante: una sola consulta de solo lectura (GET /api/estudiante/portal) con sus datos.
@@ -17,12 +18,6 @@ function aFecha(valor) {
 
 function hora(valor) {
   return String(valor || '').slice(0, 5);
-}
-
-// Estado visible de una cuenta (igual que en Pagos): "parcial" es una pendiente con abonos.
-function estadoCuenta(cuenta, abonado) {
-  if (cuenta.estado === 'pagado' || cuenta.estado === 'vencido') return cuenta.estado;
-  return abonado > 0 ? 'parcial' : 'pendiente';
 }
 
 // Hijos vinculados al encargado con sesión iniciada.
@@ -92,7 +87,7 @@ export function cargarPortalEstudiante(idHijo) {
         const abonado = pagos.reduce((s, p) => s + Number(p.monto_pago), 0);
         const total = Number(c.monto_original) + Number(c.monto_mora || 0);
         return {
-          ...c, pagos, abonado, total, saldo: Number(c.saldo_pendiente), estadoVisible: estadoCuenta(c, abonado),
+          ...c, pagos, abonado, total, saldo: Number(c.saldo_pendiente), estadoVisible: estadoVisible(c, abonado),
         };
       }),
       pagos: data.pagos,

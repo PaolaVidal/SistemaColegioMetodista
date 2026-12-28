@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  Database, Edit3, Eye, Filter, Lock, PlusCircle, RotateCcw, Shield, Table2, Trash2, User,
+  Edit3, Eye, Filter, Lock, PlusCircle, RotateCcw, Shield, Table2, Trash2, User,
 } from 'lucide-react';
 import Alerta from '../../../components/ui/Alerta';
 import BotonIcono from '../../../components/ui/BotonIcono';
@@ -14,7 +14,7 @@ import ThOrden from '../../../components/ui/ThOrden';
 import useOrden from '../../../hooks/useOrden';
 import { mensajeError } from '../../../services/api';
 import {
-  ACCIONES, cargarPaginaAuditoria, diferencias, resumenAuditoria,
+  ACCIONES, MODULOS, cargarPaginaAuditoria, diferencias, mostrarValor, nombreCampo, resumenAuditoria, resumenCambios,
 } from '../../../services/auditoria';
 
 const POR_PAGINA = 25;
@@ -23,21 +23,22 @@ const ESTILO_ACCION = {
   Actualizar: { color: '#F59E0B', icono: Edit3 },
   Eliminar: { color: '#EF4444', icono: Trash2 },
 };
-const TABLAS = { calificaciones: 'Calificaciones' };
-// Valores que escribe el trigger `registrar_auditoria_calificaciones` en `origen`.
+// Valores que escriben los triggers de auditoría en `origen`.
 const ORIGENES = {
   api: 'Aplicación', sql: 'SQL directo', seeder: 'Datos iniciales', legado: 'Legado',
 };
 
+// La base guarda la hora en UTC; se muestra en la de El Salvador.
 function fechaHora(valor) {
-  return new Date(String(valor).replace(' ', 'T')).toLocaleString('es-SV', {
-    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  return new Date(`${String(valor).slice(0, 19).replace(' ', 'T')}Z`).toLocaleString('es-SV', {
+    timeZone: 'America/El_Salvador',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
   });
-}
-
-function mostrar(valor) {
-  if (valor === undefined || valor === null) return '—';
-  return typeof valor === 'object' ? JSON.stringify(valor) : String(valor);
 }
 
 function filtrosConsulta(filtros) {
@@ -47,15 +48,15 @@ function filtrosConsulta(filtros) {
 function DetalleAuditoria({ registro, onClose }) {
   const tabla = useOrden();
   const cambios = tabla.ordenar(diferencias(registro), {
-    Campo: (c) => c.campo,
-    Antes: (c) => mostrar(c.anterior),
-    Después: (c) => mostrar(c.nuevo),
+    Campo: (c) => nombreCampo(c.campo),
+    Antes: (c) => mostrarValor(c.campo, c.anterior),
+    Después: (c) => mostrarValor(c.campo, c.nuevo),
   });
   const { color, icono: Icono } = ESTILO_ACCION[registro.accion] || ESTILO_ACCION.Actualizar;
   return (
     <Drawer
-      titulo={`${registro.accion} en ${TABLAS[registro.nombre_tabla] || registro.nombre_tabla}`}
-      subtitulo={`Registro #${registro.id_registro} · ${fechaHora(registro.fecha_creacion)}`}
+      titulo={registro.operacion || `${registro.accion} en ${MODULOS[registro.nombre_tabla] || registro.nombre_tabla}`}
+      subtitulo={`${registro.referencia || `Registro #${registro.id_registro}`} · ${fechaHora(registro.fecha_creacion)}`}
       onClose={onClose}
       encabezado={(
         <div className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: `${color}20` }}>
@@ -69,7 +70,7 @@ function DetalleAuditoria({ registro, onClose }) {
             ['Usuario de la aplicación', registro.usuario?.nombre_usuario || 'Sin usuario (proceso del sistema)'],
             ['Usuario de base de datos', registro.usuario_bd || '—'],
             ['Origen', ORIGENES[registro.origen] || registro.origen],
-            ['Tabla', registro.nombre_tabla],
+            ['Módulo', MODULOS[registro.nombre_tabla] || registro.nombre_tabla],
             ['ID del registro', registro.id_registro],
             ['ID de auditoría', registro.id],
           ].map(([etiqueta, valor]) => (
@@ -93,9 +94,9 @@ function DetalleAuditoria({ registro, onClose }) {
             <tbody>
               {cambios.map((c) => (
                 <tr key={c.campo} className="border-b border-line last:border-b-0">
-                  <td className="px-4 py-2 font-mono text-[11px] text-gray-300">{c.campo}</td>
-                  <td className="px-4 py-2 text-[#EF4444]">{mostrar(c.anterior)}</td>
-                  <td className="px-4 py-2 text-[#10B981]">{mostrar(c.nuevo)}</td>
+                  <td className="px-4 py-2 text-gray-300">{nombreCampo(c.campo)}</td>
+                  <td className="px-4 py-2 text-[#EF4444]">{mostrarValor(c.campo, c.anterior)}</td>
+                  <td className="px-4 py-2 text-[#10B981]">{mostrarValor(c.campo, c.nuevo)}</td>
                 </tr>
               ))}
             </tbody>
@@ -121,7 +122,7 @@ const ORDEN_SERVIDOR = {
 };
 
 const FILTROS_VACIOS = {
-  accion: '', origen: '', id_usuario: '', nombre_tabla: '',
+  accion: '', id_usuario: '', nombre_tabla: '',
 };
 
 export default function Auditoria() {
@@ -195,10 +196,7 @@ export default function Auditoria() {
             valor={filtros.nombre_tabla}
             onChange={(v) => cambiarFiltro('nombre_tabla', v)}
           >
-            {Object.entries(TABLAS).map(([clave, nombre]) => <option key={clave} value={clave}>{nombre}</option>)}
-          </SelectFiltro>
-          <SelectFiltro id="aud-origen" etiqueta="Todos los orígenes" icono={Database} valor={filtros.origen} onChange={(v) => cambiarFiltro('origen', v)}>
-            {Object.entries(ORIGENES).map(([clave, nombre]) => <option key={clave} value={clave}>{nombre}</option>)}
+            {Object.entries(MODULOS).map(([clave, nombre]) => <option key={clave} value={clave}>{nombre}</option>)}
           </SelectFiltro>
           <SelectFiltro
             id="aud-usuario"
@@ -239,7 +237,6 @@ export default function Auditoria() {
               )}
               {datos.registros.map((r) => {
                 const { color, icono } = ESTILO_ACCION[r.accion] || ESTILO_ACCION.Actualizar;
-                const cambios = diferencias(r);
                 return (
                   <tr key={r.id} className="group border-b border-line transition-colors hover:bg-line/40">
                     <td className="px-4 py-3 font-mono text-[11px] whitespace-nowrap text-gray-400">{fechaHora(r.fecha_creacion)}</td>
@@ -247,11 +244,16 @@ export default function Auditoria() {
                       <p className="font-display font-semibold text-white">{r.usuario?.nombre_usuario || 'Sistema'}</p>
                       <p className="text-[10px] text-gray-600">{r.usuario_bd}</p>
                     </td>
-                    <td className="px-4 py-3"><Pill color={color} icono={icono}>{r.accion}</Pill></td>
-                    <td className="px-4 py-3 text-gray-300">{TABLAS[r.nombre_tabla] || r.nombre_tabla}</td>
-                    <td className="px-4 py-3 font-mono text-[11px] text-gray-400">{`#${r.id_registro}`}</td>
-                    <td className="max-w-64 truncate px-4 py-3 text-gray-400">
-                      {cambios.slice(0, 3).map((c) => `${c.campo}: ${mostrar(c.nuevo)}`).join(' · ')}
+                    <td className="px-4 py-3">
+                      <Pill color={color} icono={icono}>{r.accion}</Pill>
+                      {r.operacion && <p className="mt-0.5 text-[10px] whitespace-nowrap text-gray-400">{r.operacion}</p>}
+                    </td>
+                    <td className="px-4 py-3 text-gray-300">{MODULOS[r.nombre_tabla] || r.nombre_tabla}</td>
+                    <td className={`px-4 py-3 text-[11px] ${r.referencia ? 'min-w-40 text-gray-200' : 'font-mono text-gray-400'}`}>
+                      {r.referencia || `#${r.id_registro}`}
+                    </td>
+                    <td className="max-w-72 px-4 py-3 text-gray-400">
+                      {resumenCambios(r)}
                     </td>
                     <td className="px-4 py-3">
                       <span className="rounded bg-line px-2 py-0.5 text-[10px] whitespace-nowrap text-gray-400">{ORIGENES[r.origen] || r.origen}</span>
@@ -282,7 +284,7 @@ export default function Auditoria() {
 
       <p className="flex items-center gap-1.5 text-[11px] text-gray-600">
         <Lock size={11} />
-        Solo lectura. Actualmente se auditan los cambios de calificaciones,
+        Solo lectura. Se auditan los cambios de calificaciones, aranceles, cobros, pagos y descuentos,
         incluidos los hechos directamente en la base.
       </p>
 

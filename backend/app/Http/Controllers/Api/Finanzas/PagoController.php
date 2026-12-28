@@ -36,6 +36,27 @@ class PagoController extends CrudController
         return $datos;
     }
 
+    // Va en la misma transacción que la eliminación: o quedan las dos cosas o ninguna.
+    private function guardarEnHistorial(object $pago): void
+    {
+        $motivo = request()->validate(['motivo' => ['nullable', 'string', 'max:255']])['motivo'] ?? null;
+        $cuenta = DB::table('cuentas_por_cobrar as c')->join('estudiantes as e', 'e.id', '=', 'c.id_estudiante')
+            ->where('c.id', $pago->id_cuenta_cobrar)->first(['c.concepto', 'e.nombres', 'e.apellidos', 'e.codigo_nie']);
+        DB::table('pagos_eliminados')->insert([
+            'numero_comprobante' => $pago->numero_comprobante,
+            'estudiante' => trim("{$cuenta->nombres} {$cuenta->apellidos}"),
+            'codigo_nie' => $cuenta->codigo_nie,
+            'cuenta' => $cuenta->concepto,
+            'concepto' => $pago->concepto,
+            'monto_pago' => $pago->monto_pago,
+            'fecha_pago' => $pago->fecha_pago,
+            'registrado_por' => DB::table('usuarios')->where('id', $pago->registrado_por)->value('nombre_usuario'),
+            'eliminado_por' => request()->user()->nombre_usuario,
+            'motivo' => $motivo,
+            'eliminado_en' => now(),
+        ]);
+    }
+
     protected function reglasAdicionales(): array
     {
         return ['monto_pago' => ['gt:0']];
@@ -53,6 +74,9 @@ class PagoController extends CrudController
         if (! $cuenta) {
             return;
         }
+        if ($cuenta->estado === 'cancelado') {
+            throw ValidationException::withMessages(['id_cuenta_cobrar' => 'Este cobro está cancelado porque su arancel se desactivó.']);
+        }
         $otrosPagos = DB::table('pagos')->where('id_cuenta_cobrar', $cuentaId);
         if ($actual) {
             $otrosPagos->where('id', '<>', $actual->id);
@@ -65,6 +89,9 @@ class PagoController extends CrudController
 
     protected function despuesDeGuardar(?object $anterior, ?object $nuevo): void
     {
+        if ($anterior !== null && $nuevo === null) {
+            $this->guardarEnHistorial($anterior);
+        }
         foreach (array_unique(array_filter([$anterior?->id_cuenta_cobrar, $nuevo?->id_cuenta_cobrar])) as $cuentaId) {
             app(CuentasCobroService::class)->recalcularSaldo((int) $cuentaId);
         }

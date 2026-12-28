@@ -5,7 +5,7 @@ import cargarAsistencias from '../../../services/asistencias';
 import cargarCalificaciones from '../../../services/calificaciones';
 import { cargarEstudiantes } from '../../../services/estudiantes';
 import { cargarMatriculas } from '../../../services/matriculas';
-import { cargarFinanzas } from '../../../services/pagos';
+import { cargarFinanzas, comprometido } from '../../../services/pagos';
 import { obtenerTodos } from '../../../services/recursos';
 import { dinero, fechaCorta, nombreCompleto } from '../../../utils/formato';
 import {
@@ -15,7 +15,9 @@ import {
 // Cada reporte declara sus filtros y una función `generar` que devuelve KPIs, gráfico y tabla.
 // Los filtros vacíos ('') incluyen todos los registros.
 
-const ESTADOS_CUENTA = { pagado: 'Pagado', pendiente: 'Pendiente', vencido: 'Vencido' };
+const ESTADOS_CUENTA = {
+  pagado: 'Pagado', pendiente: 'Pendiente', vencido: 'Vencido', cancelado: 'Cancelado',
+};
 
 const opcionesCiclo = (c) => c.ciclos.map((x) => [String(x.id), `Año escolar ${String(x.fecha_inicio).slice(0, 4)}`]);
 const opcionesGrado = (c) => c.grados.map(([id, nombre]) => [String(id), nombre]);
@@ -317,7 +319,7 @@ async function reportePagos(f) {
   const suma = (lista, campo) => lista.reduce((s, c) => s + c[campo], 0);
   return {
     kpis: [
-      { etiqueta: 'Total facturado', valor: dinero(suma(cuentas, 'total')), detalle: `${cuentas.length} cuentas` },
+      { etiqueta: 'Total facturado', valor: dinero(cuentas.reduce((s, c) => s + comprometido(c), 0)), detalle: `${cuentas.length} cuentas` },
       { etiqueta: 'Recaudado', valor: dinero(suma(cuentas, 'abonado')), detalle: 'Pagos aplicados' },
       { etiqueta: 'Saldo pendiente', valor: dinero(suma(cuentas.filter((c) => c.estado === 'pendiente'), 'saldo')), detalle: 'Por vencer' },
       { etiqueta: 'Saldo vencido', valor: dinero(suma(cuentas.filter((c) => c.estado === 'vencido'), 'saldo')), detalle: 'En mora' },

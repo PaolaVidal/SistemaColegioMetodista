@@ -78,7 +78,7 @@ export default function MatriculaWizard({
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
 
-  const arancelesCiclo = aranceles.filter((a) => a.id_ciclo === ciclo?.id)
+  const arancelesCiclo = aranceles.filter((a) => a.id_ciclo === ciclo?.id && a.activo)
     .sort((a, b) => a.nombre_concepto.localeCompare(b.nombre_concepto));
 
   // Al llegar al paso de aranceles se preparan con los descuentos que el estudiante ya tenga.

@@ -11,6 +11,7 @@ import Pill from '../../components/ui/Pill';
 import StatCard from '../../components/ui/StatCard';
 import ThOrden from '../../components/ui/ThOrden';
 import useOrden from '../../hooks/useOrden';
+import { comprometido } from '../../services/pagos';
 import { dinero, fechaCorta } from '../../utils/formato';
 import { ESTADOS_CUENTA, PRIORIDAD, iconoConcepto } from '../admin/pagos/estados';
 import { Leyenda } from '../admin/dashboard/DashboardWidgets';
@@ -46,7 +47,7 @@ export default function EstadoCuentaEstudiante() {
 
   const cuentas = [...datos.cuentas].sort((a, b) => PRIORIDAD[a.estadoVisible] - PRIORIDAD[b.estadoVisible]
     || String(a.fecha_vencimiento).localeCompare(String(b.fecha_vencimiento)));
-  const facturado = cuentas.reduce((s, c) => s + c.total, 0);
+  const facturado = cuentas.reduce((s, c) => s + comprometido(c), 0);
   const pagado = cuentas.reduce((s, c) => s + c.abonado, 0);
   const saldo = cuentas.reduce((s, c) => s + (c.estadoVisible === 'pagado' ? 0 : c.saldo), 0);
   const vencido = cuentas.filter((c) => c.estadoVisible === 'vencido').reduce((s, c) => s + c.saldo, 0);
@@ -123,7 +124,10 @@ export default function EstadoCuentaEstudiante() {
                         <td className="px-4 py-3 text-gray-300">{dinero(c.total)}</td>
                         <td className="px-4 py-3 text-[#10B981]">{dinero(c.abonado)}</td>
                         <td className="px-4 py-3 font-semibold text-white">{dinero(c.estadoVisible === 'pagado' ? 0 : c.saldo)}</td>
-                        <td className="px-4 py-3"><Pill color={info.color} icono={info.icono}>{info.etiqueta}</Pill></td>
+                        <td className="px-4 py-3">
+                          <Pill color={info.color} icono={info.icono}>{info.etiqueta}</Pill>
+                          {c.estado === 'cancelado' && <p className="mt-0.5 text-[10px] text-gray-500">Ya no se cobra</p>}
+                        </td>
                       </tr>
                     );
                   })}

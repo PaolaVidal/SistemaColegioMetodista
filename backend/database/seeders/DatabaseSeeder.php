@@ -424,6 +424,8 @@ class DatabaseSeeder extends Seeder
                         'nombre_concepto' => $concept,
                         'monto_estandar' => $amount,
                         'dia_vencimiento_mes' => 10,
+                        'fecha_vencimiento' => $concept === 'Matrícula'
+                            ? substr((string) DB::table('ciclos')->where('id', $cycleId)->value('fecha_inicio'), 0, 8).'10' : null,
                         'recargo_mora' => 10,
                         'tipo_cobro' => $concept === 'Mensualidad' ? 'mensual' : 'unico',
                         'protegido' => true,

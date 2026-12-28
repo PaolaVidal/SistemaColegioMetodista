@@ -2,6 +2,7 @@ import Drawer from '../../../components/ui/Drawer';
 import Pill from '../../../components/ui/Pill';
 import ThOrden from '../../../components/ui/ThOrden';
 import useOrden from '../../../hooks/useOrden';
+import { comprometido, porCobrar } from '../../../services/pagos';
 import {
   dinero, fechaCorta, iniciales, nombreCompleto,
 } from '../../../utils/formato';
@@ -20,7 +21,7 @@ export default function EstadoCuentaDrawer({
   estudiante, cuentas, pagos, onClose, onRegistrarPago,
 }) {
   const tabla = useOrden();
-  const total = cuentas.reduce((s, c) => s + c.total, 0);
+  const total = cuentas.reduce((s, c) => s + comprometido(c), 0);
   const pagado = cuentas.reduce((s, c) => s + c.abonado, 0);
   const pendiente = cuentas.filter((c) => c.estado === 'pendiente').reduce((s, c) => s + c.saldo, 0);
   const vencido = cuentas.filter((c) => c.estado === 'vencido').reduce((s, c) => s + c.saldo, 0);
@@ -56,7 +57,7 @@ export default function EstadoCuentaDrawer({
         <div className="h-2 w-full overflow-hidden rounded-full bg-line">
           <div className={`h-2 rounded-full ${avance === 100 ? 'bg-[#10B981]' : 'bg-brand'}`} style={{ width: `${avance}%` }} />
         </div>
-        <p className="mt-1 text-[10px] text-gray-500">{`${avance.toFixed(0)}% cancelado`}</p>
+        <p className="mt-1 text-[10px] text-gray-500">{`${avance.toFixed(0)}% pagado`}</p>
       </div>
 
       <div className="border-b border-line px-6 py-3">
@@ -84,9 +85,12 @@ export default function EstadoCuentaDrawer({
                 </td>
                 <td className="px-4 py-2.5 whitespace-nowrap text-gray-400">{fechaCorta(c.fecha_vencimiento)}</td>
                 <td className="px-4 py-2.5 font-display font-semibold whitespace-nowrap text-white">{dinero(c.saldo)}</td>
-                <td className="px-4 py-2.5"><Pill color={estado.color} icono={estado.icono}>{estado.etiqueta}</Pill></td>
+                <td className="px-4 py-2.5">
+                  <Pill color={estado.color} icono={estado.icono}>{estado.etiqueta}</Pill>
+                  {c.estado === 'cancelado' && <p className="mt-0.5 text-[10px] text-gray-500">Arancel desactivado</p>}
+                </td>
                 <td className="px-4 py-2.5 text-right">
-                  {c.estado !== 'pagado' && (
+                  {porCobrar(c) && (
                     <button
                       type="button"
                       onClick={() => onRegistrarPago(c)}

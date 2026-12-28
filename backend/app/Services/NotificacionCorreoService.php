@@ -26,7 +26,7 @@ class NotificacionCorreoService
             ])->throw();
             DB::table('notificaciones')->where('id', $notificacionId)->update([
                 'estado_envio' => 'enviado',
-                'fecha_envio' => now()->toDateString(),
+                'fecha_envio' => now('America/El_Salvador')->toDateString(),
             ]);
         } catch (Throwable $exception) {
             Log::warning('No se pudo enviar la notificación por correo a n8n; se reintentará.', [
