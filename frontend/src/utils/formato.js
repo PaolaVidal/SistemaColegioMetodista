@@ -14,6 +14,18 @@ export function fechaCorta(valor) {
   return `${dia} ${MESES[Number(mes) - 1]} ${anio}`;
 }
 
+// Fecha de un instante que la base guarda en UTC, según la hora de El Salvador.
+export function fechaDeInstante(valor) {
+  if (!valor) return '—';
+  const instante = new Date(`${String(valor).slice(0, 19).replace(' ', 'T')}Z`);
+  return fechaCorta(instante.toLocaleDateString('en-CA', { timeZone: 'America/El_Salvador' }));
+}
+
+// Fecha local en formato AAAA-MM-DD.
+export function fechaIso(fecha) {
+  return [fecha.getFullYear(), String(fecha.getMonth() + 1).padStart(2, '0'), String(fecha.getDate()).padStart(2, '0')].join('-');
+}
+
 export function fechaLarga(fecha = new Date()) {
   const texto = fecha.toLocaleDateString('es-SV', {
     weekday: 'long', day: '2-digit', month: 'long', year: 'numeric',

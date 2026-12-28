@@ -25,6 +25,7 @@ const ESTADOS = {
   parcial: { nombre: 'Con abonos', color: COLORES.info },
   pendiente: { nombre: 'Pendientes', color: COLORES.aviso },
   vencido: { nombre: 'Vencidas', color: COLORES.peligro },
+  cancelado: { nombre: 'Canceladas', color: '#6B7280' },
 };
 
 const ACCIONES = [

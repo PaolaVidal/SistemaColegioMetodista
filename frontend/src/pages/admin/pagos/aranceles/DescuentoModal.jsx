@@ -31,7 +31,7 @@ export default function DescuentoModal({
     : [];
   const ocupados = new Set(datos.descuentos
     .filter((d) => d.id_estudiante === estudiante?.id && d.id !== registro?.id).map((d) => d.id_arancel));
-  const aranceles = datos.aranceles.filter((a) => a.ciclo?.activo || a.id === registro?.id_arancel);
+  const aranceles = datos.aranceles.filter((a) => (a.ciclo?.activo && a.activo) || a.id === registro?.id_arancel);
   const arancel = datos.aranceles.find((a) => String(a.id) === idArancel);
   const pendientes = estudiante && arancel ? datos.pendientes[`${estudiante.id}-${arancel.id}`] || 0 : 0;
 

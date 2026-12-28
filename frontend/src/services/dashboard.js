@@ -2,7 +2,7 @@ import { obtenerCicloActivo, obtenerSeccionesConGrado } from './catalogos';
 import { contar, obtenerRecientes, obtenerTodos } from './recursos';
 
 const ESTADOS_ASISTENCIA = ['Presente', 'Tardanza', 'Justificado', 'Ausente'];
-const ESTADOS_CUENTA = ['pagado', 'pendiente', 'vencido'];
+const ESTADOS_CUENTA = ['pagado', 'pendiente', 'vencido', 'cancelado'];
 
 function agrupar(lista, clave) {
   return lista.reduce((acc, item) => ({ ...acc, [clave(item)]: (acc[clave(item)] || 0) + 1 }), {});
@@ -68,7 +68,8 @@ export default async function obtenerResumenDashboard() {
       .map(([seccion, total]) => ({ seccion, total }))
       .sort((a, b) => a.seccion.localeCompare(b.seccion)),
     asistencia,
-    cuentas: ESTADOS_CUENTA.map((estado) => ({ estado, total: cuentasPorEstado[estado] || 0 })),
+    cuentas: ESTADOS_CUENTA.map((estado) => ({ estado, total: cuentasPorEstado[estado] || 0 }))
+      .filter((c) => c.estado !== 'cancelado' || c.total > 0),
     cuentasVencidas,
     anuncios,
   };

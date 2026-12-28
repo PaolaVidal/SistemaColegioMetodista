@@ -1,3 +1,4 @@
+import api from './api';
 import { obtenerCicloActivo, obtenerSeccionesConGrado } from './catalogos';
 import { crear, obtenerTodos } from './recursos';
 
@@ -5,10 +6,20 @@ function redondear(valor) {
   return Math.round(valor * 100) / 100;
 }
 
-// Estado visible: la base guarda pendiente/pagado/vencido; "parcial" es una cuenta pendiente con abonos.
-function estadoVisible(cuenta, abonado) {
-  if (cuenta.estado === 'pagado' || cuenta.estado === 'vencido') return cuenta.estado;
+// Estado visible: la base guarda pendiente/pagado/vencido/cancelado; "parcial" es una cuenta pendiente con abonos.
+export function estadoVisible(cuenta, abonado) {
+  if (cuenta.estado !== 'pendiente') return cuenta.estado;
   return abonado > 0 ? 'parcial' : 'pendiente';
+}
+
+// Las pagadas y las canceladas (de un arancel desactivado) ya no se cobran.
+export function porCobrar(cuenta) {
+  return cuenta.estado === 'pendiente' || cuenta.estado === 'vencido';
+}
+
+// Lo que compromete una cuenta: su total o, si se canceló, solo lo que se alcanzó a pagar.
+export function comprometido(cuenta) {
+  return cuenta.estado === 'cancelado' ? cuenta.abonado : cuenta.total;
 }
 
 export async function cargarFinanzas() {
@@ -73,6 +84,28 @@ export function registrarPago({
     fecha_pago: fecha,
     concepto,
   });
+}
+
+// Quita al estudiante un cobro sin pagos; con `todas`, también las demás cuotas sin pagar del mismo arancel.
+export async function quitarCobro(idCuenta, todas = false) {
+  const { data } = await api.post(`/api/cuentas-por-cobrar/${idCuenta}/quitar`, { todas });
+  return data;
+}
+
+// Nueva fecha de vencimiento: `dias` a partir de hoy o de su vencimiento, si aún no llega.
+export async function reagendarCobro(idCuenta, dias) {
+  const { data } = await api.post(`/api/cuentas-por-cobrar/${idCuenta}/reagendar`, { dias });
+  return data;
+}
+
+// El servidor devuelve el monto al saldo de la cuota y guarda una copia en el historial.
+export async function eliminarPago(id, motivo) {
+  await api.delete(`/api/pagos/${id}`, { data: { motivo: motivo || null } });
+}
+
+// Pagos eliminados, del más reciente al más antiguo.
+export async function cargarPagosEliminados() {
+  return (await obtenerTodos('pagos-eliminados')).reverse();
 }
 
 export function diasVencido(fechaVencimiento) {

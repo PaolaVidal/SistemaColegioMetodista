@@ -19,8 +19,8 @@ class ResourcePolicy
     ];
 
     private const SECRETARIA = [
-        'cuentas_por_cobrar' => 'CRUD', 'pagos' => 'CRUD',
-        'descuentos_alumnos' => 'CRUD', 'aranceles_base' => 'CRUD',
+        'cuentas_por_cobrar' => 'CRUD', 'pagos' => 'CRUD', 'pagos_eliminados' => 'R',
+        'descuentos_alumnos' => 'CRUD', 'aranceles_base' => 'CRU',
         'estudiantes' => 'CRU', 'responsables' => 'CRU',
         'estudiante_responsable' => 'CRU', 'matriculas' => 'CRU',
         'ficha_estudiante' => 'CRU', 'documentos_estudiantes' => 'CRUD',

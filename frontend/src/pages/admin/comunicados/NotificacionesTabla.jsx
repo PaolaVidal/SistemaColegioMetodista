@@ -8,7 +8,7 @@ import SelectFiltro from '../../../components/ui/SelectFiltro';
 import StatCard from '../../../components/ui/StatCard';
 import ThOrden from '../../../components/ui/ThOrden';
 import useOrden from '../../../hooks/useOrden';
-import { fechaCorta } from '../../../utils/formato';
+import { fechaCorta, fechaDeInstante } from '../../../utils/formato';
 
 const ESTADOS_ENVIO = {
   enviado: { etiqueta: 'Enviado', color: '#10B981', icono: CheckCircle },
@@ -17,7 +17,13 @@ const ESTADOS_ENVIO = {
 };
 
 const TIPOS = {
-  general: 'Aviso general', mora: 'Aviso de mora', pago: 'Pago registrado', rendimiento: 'Bajo rendimiento',
+  general: 'Aviso general',
+  mora: 'Aviso de mora',
+  pago: 'Pago registrado',
+  pago_registrado: 'Pago registrado',
+  rendimiento: 'Bajo rendimiento',
+  bajo_rendimiento: 'Bajo rendimiento',
+  cuenta_creada: 'Cuenta creada',
 };
 
 // Valor por el que se ordena cada columna de la tabla.
@@ -63,7 +69,7 @@ export default function NotificacionesTabla({ notificaciones }) {
         <SelectFiltro id="notif-tipo" etiqueta="Todos los tipos" icono={Mail} valor={tipo} onChange={(v) => { setTipo(v); setPagina(1); }}>
           {tipos.map((t) => <option key={t} value={t}>{TIPOS[t] || t}</option>)}
         </SelectFiltro>
-        <span className="ml-auto text-[11px] text-gray-600">Los correos se generan al registrar pagos, moras y bajo rendimiento.</span>
+        <span className="ml-auto text-[11px] text-gray-600">Los correos se generan al crear cuentas y por pagos, moras y bajo rendimiento.</span>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-line bg-card">
@@ -91,8 +97,8 @@ export default function NotificacionesTabla({ notificaciones }) {
                     <td className="px-4 py-3 whitespace-nowrap text-gray-300">{TIPOS[n.tipo] || n.tipo}</td>
                     <td className="px-4 py-3 text-gray-400">{n.destinatario?.correo || `Usuario #${n.id_usuario_destino}`}</td>
                     <td className="px-4 py-3 text-gray-400 capitalize">{n.canal}</td>
-                    <td className="px-4 py-3 whitespace-nowrap text-gray-400">{fechaCorta(n.created_at)}</td>
-                    <td className="px-4 py-3 whitespace-nowrap text-gray-400">{n.fecha_envio ? fechaCorta(n.fecha_envio) : '—'}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-gray-400">{fechaDeInstante(n.created_at)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-gray-400">{fechaCorta(n.fecha_envio)}</td>
                     <td className="px-4 py-3"><Pill color={e.color} icono={e.icono}>{e.etiqueta}</Pill></td>
                   </tr>
                 );

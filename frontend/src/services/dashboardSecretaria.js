@@ -1,4 +1,4 @@
-import { cargarFinanzas, diasVencido } from './pagos';
+import { cargarFinanzas, diasVencido, porCobrar } from './pagos';
 import { obtenerRecientes } from './recursos';
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
@@ -23,7 +23,7 @@ export default async function obtenerResumenSecretaria() {
 
   const pagosHoy = pagos.filter((p) => String(p.fecha_pago).slice(0, 10) === hoy);
   const pagosMes = pagos.filter((p) => String(p.fecha_pago).startsWith(mes));
-  const pendientes = cuentas.filter((c) => c.estado !== 'pagado');
+  const pendientes = cuentas.filter(porCobrar);
   const vencidas = cuentas.filter((c) => c.estado === 'vencido');
 
   // Recaudación de los últimos 6 meses.
@@ -34,10 +34,10 @@ export default async function obtenerResumenSecretaria() {
     return { mes: `${MESES[fecha.getMonth()]} ${String(fecha.getFullYear()).slice(2)}`, total: sumar(pagos.filter((p) => String(p.fecha_pago).startsWith(clave)), 'monto_pago') };
   });
 
-  const estados = ['pagado', 'parcial', 'pendiente', 'vencido'].map((estado) => {
+  const estados = ['pagado', 'parcial', 'pendiente', 'vencido', 'cancelado'].map((estado) => {
     const lista = cuentas.filter((c) => c.estadoVisible === estado);
     return { estado, cuentas: lista.length, saldo: sumar(lista, 'saldo') };
-  });
+  }).filter((e) => e.estado !== 'cancelado' || e.cuentas > 0);
 
   return {
     indicadores: {

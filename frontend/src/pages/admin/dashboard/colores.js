@@ -23,8 +23,11 @@ export const COLOR_CUENTA = {
   pagado: COLORES.brand,
   pendiente: COLORES.aviso,
   vencido: COLORES.peligro,
+  cancelado: '#6B7280',
 };
 
-export const NOMBRE_CUENTA = { pagado: 'Pagado', pendiente: 'Pendiente', vencido: 'Vencido' };
+export const NOMBRE_CUENTA = {
+  pagado: 'Pagado', pendiente: 'Pendiente', vencido: 'Vencido', cancelado: 'Cancelado',
+};
 
 export default COLORES;
