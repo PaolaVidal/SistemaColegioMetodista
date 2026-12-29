@@ -13,6 +13,8 @@ import { descargarLibretasSeccion } from '../../../services/calificaciones';
 import BoletaEstudiante from './BoletaEstudiante';
 
 const COLORES = ['#c2416b', '#10B981', '#8B5CF6', '#F59E0B', '#60A5FA', '#EC4899', '#F87171', '#34D399'];
+// Con más columnas que estas, el reporte se imprime en hoja horizontal.
+const COLUMNAS_VERTICAL = 10;
 const EJE = { fill: '#8b7a80', fontSize: 10 };
 
 function TooltipReporte({ active, payload }) {
@@ -25,12 +27,13 @@ function TooltipReporte({ active, payload }) {
   );
 }
 
+// Sin animación: al imprimir, la gráfica se redibuja y saldría vacía a mitad de la animación.
 function Grafico({ grafico, color }) {
   if (grafico.tipo === 'pastel') {
     return (
       <ResponsiveContainer width="100%" height={220}>
         <PieChart>
-          <Pie data={grafico.datos} dataKey="valor" nameKey="nombre" innerRadius={50} outerRadius={80} strokeWidth={0}>
+          <Pie data={grafico.datos} dataKey="valor" nameKey="nombre" innerRadius={50} outerRadius={80} strokeWidth={0} isAnimationActive={false}>
             {grafico.datos.map((d, i) => <Cell key={d.nombre} fill={d.color || COLORES[i % COLORES.length]} />)}
           </Pie>
           <Tooltip content={<TooltipReporte />} />
@@ -45,7 +48,7 @@ function Grafico({ grafico, color }) {
         <XAxis dataKey="nombre" tick={EJE} axisLine={false} tickLine={false} tickFormatter={(v) => String(v).slice(0, 10)} />
         <YAxis domain={[0, grafico.maximo || 'auto']} tick={EJE} axisLine={false} tickLine={false} width={32} />
         <Tooltip content={<TooltipReporte />} cursor={{ fill: '#3d262d80' }} />
-        <Bar dataKey="valor" fill={color} radius={[4, 4, 0, 0]} />
+        <Bar dataKey="valor" fill={color} radius={[4, 4, 0, 0]} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -144,7 +147,7 @@ export default function VistaReporte({
           </div>
         )}
         {!resultado.boletas && (
-        <div className="zona-impresion overflow-hidden rounded-2xl border border-line bg-base">
+        <div className={`zona-impresion overflow-hidden rounded-2xl border border-line bg-base ${resultado.columnas.length > COLUMNAS_VERTICAL ? 'impresion-horizontal' : ''}`}>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-card px-8 py-6">
             <div className="flex items-center gap-3">
               <div className="bg-brand-gradient flex h-10 w-10 items-center justify-center rounded-xl">
@@ -174,12 +177,12 @@ export default function VistaReporte({
 
             <div className={`grid gap-6 ${resultado.grafico?.datos.length ? 'xl:grid-cols-5' : ''}`}>
               {resultado.grafico?.datos.length > 0 && (
-                <div className="rounded-xl border border-line bg-card p-5 xl:col-span-2">
+                <div className="bloque-impresion rounded-xl border border-line bg-card p-5 xl:col-span-2">
                   <p className="mb-4 text-xs font-semibold tracking-wider text-gray-400 uppercase">{resultado.grafico.titulo}</p>
                   <Grafico grafico={resultado.grafico} color={definicion.color} />
                 </div>
               )}
-              <div className={`overflow-hidden rounded-xl border border-line ${resultado.grafico?.datos.length ? 'xl:col-span-3' : ''}`}>
+              <div className={`tabla-impresion overflow-hidden rounded-xl border border-line ${resultado.grafico?.datos.length ? 'xl:col-span-3' : ''}`}>
                 <div className="max-h-[480px] overflow-auto">
                   <table className="w-full text-xs">
                     <thead className="sticky top-0">

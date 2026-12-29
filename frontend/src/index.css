@@ -120,39 +120,145 @@
   scrollbar-color: var(--color-line) transparent;
 }
 
-/* Al imprimir un reporte solo se muestra la zona del documento, en colores claros. */
+/* Al imprimir solo sale la zona del documento, en colores claros. Lo demás se quita del todo
+   (no basta con ocultarlo: seguiría ocupando espacio y dejaría hojas en blanco). */
 @media print {
-  body * {
-    visibility: hidden;
+  @page {
+    margin: 12mm;
+  }
+
+  @page horizontal {
+    size: letter landscape;
+    margin: 12mm;
+  }
+
+  .impresion-horizontal {
+    page: horizontal;
+  }
+
+  html:has(.zona-impresion),
+  body:has(.zona-impresion) {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  body:has(.zona-impresion) *:not(.zona-impresion, .zona-impresion *, :has(.zona-impresion)) {
+    display: none !important;
+  }
+
+  /* Los contenedores de la pantalla dejan de recortar y de tener alto fijo. */
+  body *:has(.zona-impresion) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    overflow: visible !important;
+    transform: none !important;
+    background: #fff !important;
   }
 
   .zona-impresion,
   .zona-impresion * {
-    visibility: visible;
     color: #111 !important;
     background: #fff !important;
     border-color: #ddd !important;
   }
 
   .zona-impresion {
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: 100%;
+    border: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
   }
 
   /* Cada boleta individual en su propia hoja. */
   .zona-impresion .boleta {
     break-inside: avoid;
+    padding: 0 !important;
     border: none !important;
   }
 
   .zona-impresion .boleta + .boleta {
     break-before: page;
+    margin-top: 0 !important;
   }
 
-  .zona-impresion .max-h-\[480px\] {
-    max-height: none;
-    overflow: visible;
+  /* En bloque y no en cuadrícula: así la tabla se reparte bien entre las hojas. */
+  .zona-impresion .grid:has(> .tabla-impresion) {
+    display: block !important;
+  }
+
+  .zona-impresion .bloque-impresion {
+    margin-bottom: 16px;
+  }
+
+  /* La tabla completa, con todas sus columnas dentro del ancho del papel. */
+  .zona-impresion .tabla-impresion,
+  .zona-impresion .tabla-impresion > div {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .zona-impresion .tabla-impresion table {
+    font-size: 9px;
+  }
+
+  .zona-impresion .tabla-impresion :is(th, td) {
+    position: static !important;
+    padding: 4px 5px !important;
+    letter-spacing: 0 !important;
+    white-space: normal !important;
+    overflow-wrap: break-word;
+  }
+
+  .zona-impresion .tabla-impresion th {
+    font-size: 8px !important;
+  }
+
+  /* El encabezado se repite en cada hoja. */
+  .zona-impresion .tabla-impresion thead {
+    position: static !important;
+    break-inside: avoid;
+  }
+
+  /* Chrome no vuelve a pintar los botones de ordenar en el encabezado repetido. */
+  .zona-impresion .tabla-impresion th button {
+    display: contents !important;
+  }
+
+  .zona-impresion .tabla-impresion tr {
+    break-inside: avoid;
+    border-bottom: 1px solid #ddd;
+  }
+
+  /* La gráfica se ajusta al papel y no se parte entre dos hojas. */
+  .zona-impresion .recharts-responsive-container > div {
+    width: 100% !important;
+  }
+
+  .zona-impresion .recharts-wrapper,
+  .zona-impresion .recharts-surface {
+    max-width: 100%;
+  }
+
+  .zona-impresion .bloque-impresion {
+    break-inside: avoid;
+  }
+
+  /* El horario usa el ancho del papel y muestra completo el nombre de cada materia. */
+  .zona-impresion .horario-impresion {
+    min-width: 0 !important;
+  }
+
+  .zona-impresion .horario-impresion .truncate {
+    padding-right: 0 !important;
+    font-size: 9px !important;
+    white-space: normal;
   }
 }
 

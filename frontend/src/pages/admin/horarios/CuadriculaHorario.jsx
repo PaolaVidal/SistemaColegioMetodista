@@ -94,7 +94,7 @@ export default function CuadriculaHorario({
   const alto = aPixeles(hasta - desde);
 
   return (
-    <div className="min-w-[760px]">
+    <div className="horario-impresion min-w-[760px]">
       <div className="grid border-b border-line bg-base" style={{ gridTemplateColumns: '64px repeat(5, minmax(0, 1fr))' }}>
         <div className="px-2 py-3 text-[10px] font-semibold text-gray-500 uppercase">Hora</div>
         {DIAS.map((d) => (
