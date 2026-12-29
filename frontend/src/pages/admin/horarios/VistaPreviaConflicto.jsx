@@ -34,7 +34,7 @@ export default function VistaPreviaConflicto({ previa, bloques, onClose }) {
       pie={<Boton onClick={onClose}>Entendido</Boton>}
     >
       <div className="flex flex-wrap gap-3 text-[10px] text-gray-400">
-        <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-[#EF4444]" />Clase que choca</span>
+        <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-[#F25555]" />Clase que choca</span>
         <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm border border-dashed border-brand-soft" />Horario que intentó usar</span>
         <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-line" />Otras clases del día</span>
       </div>
@@ -62,8 +62,8 @@ export default function VistaPreviaConflicto({ previa, bloques, onClose }) {
                 className="absolute inset-x-2 overflow-hidden rounded-lg border px-2 py-1"
                 style={{
                   ...posicion(b),
-                  background: choca ? '#EF444430' : `${b.asignacion.color}18`,
-                  borderColor: choca ? '#EF4444' : `${b.asignacion.color}50`,
+                  background: choca ? '#F2555530' : `${b.asignacion.color}18`,
+                  borderColor: choca ? '#F25555' : `${b.asignacion.color}50`,
                 }}
               >
                 <p className="truncate text-[11px] font-bold" style={{ color: choca ? '#FCA5A5' : b.asignacion.color }}>

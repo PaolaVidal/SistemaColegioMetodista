@@ -8,7 +8,7 @@ const COLORES = {
   eje: '#8b7a80',
   exito: '#10B981',
   aviso: '#F59E0B',
-  peligro: '#EF4444',
+  peligro: '#F25555',
   info: '#A78BFA',
 };
 
@@ -23,7 +23,7 @@ export const COLOR_CUENTA = {
   pagado: COLORES.brand,
   pendiente: COLORES.aviso,
   vencido: COLORES.peligro,
-  cancelado: '#6B7280',
+  cancelado: '#949bab',
 };
 
 export const NOMBRE_CUENTA = {

@@ -11,6 +11,7 @@ import mostrarEnMovil from '../../../utils/desplazar';
 import descargarCsv from '../../../utils/exportar';
 import REPORTES from './definiciones';
 import VistaReporte from './VistaReporte';
+import { fechaIso } from '../../../utils/formato';
 
 async function cargarCatalogo() {
   const [
@@ -262,7 +263,7 @@ export default function Reportes() {
             filtrosTexto={textoFiltros()}
             generado={generado}
             onNuevo={() => setEstado('configurando')}
-            onCsv={(filas) => descargarCsv(`reporte-${definicion.id}-${new Date().toISOString().slice(0, 10)}.csv`, resultado.columnas, filas)}
+            onCsv={(filas) => descargarCsv(`reporte-${definicion.id}-${fechaIso(new Date())}.csv`, resultado.columnas, filas)}
           />
         )}
       </div>

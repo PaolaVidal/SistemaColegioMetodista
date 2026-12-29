@@ -39,7 +39,7 @@ export default function ResponsablesEstudiante({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idEstudiante, recargar]);
 
-  if (error) return <p className="col-span-2 text-xs text-[#EF4444]">{error}</p>;
+  if (error) return <p className="col-span-2 text-xs text-[#F25555]">{error}</p>;
   if (!disponibles || seleccionados === null) return <div className="col-span-2"><Cargando texto="Cargando responsables..." /></div>;
 
   const elegidos = new Set(seleccionados.map((r) => r.id));
@@ -91,7 +91,7 @@ export default function ResponsablesEstudiante({
           <BotonIcono
             icono={X}
             etiqueta={`Quitar a ${nombreCompleto(r)}`}
-            color="#EF4444"
+            color="#F25555"
             onClick={() => onChange(seleccionados.filter((x) => x.id !== r.id))}
           />
         </div>

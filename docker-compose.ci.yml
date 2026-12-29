@@ -32,7 +32,8 @@ services:
       DB_PASSWORD: cma_password
       CACHE_DRIVER: array
       QUEUE_CONNECTION: sync
-      SESSION_DRIVER: array
+      SESSION_DRIVER: ${SESSION_DRIVER:-array}
+      API_RATE_LIMIT: ${API_RATE_LIMIT:-300}
       MAIL_MAILER: array
     command: >-
       sh -c "php artisan migrate --force && php artisan serve

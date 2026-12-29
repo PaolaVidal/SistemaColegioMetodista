@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Policies\Api\ResourcePolicy;
+use App\Support\ReglasAsistencia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -16,7 +17,7 @@ class AsistenciaController extends Controller
         $politica = app(ResourcePolicy::class);
         $politica->autorizar($request->user(), 'asistencias', 'R');
         abort_unless($politica->asignacionVisible($request->user(), $asignacion), 404);
-        $fecha = $request->validate(['fecha' => ['required', 'date']])['fecha'];
+        $fecha = $request->validate(['fecha' => ['required', 'date_format:Y-m-d']])['fecha'];
         $datos = $this->obtenerAsignacion($asignacion);
 
         return response()->json([
@@ -41,6 +42,7 @@ class AsistenciaController extends Controller
 
         DB::transaction(function () use ($asignacion, $fecha, $data) {
             $datos = $this->obtenerAsignacion($asignacion, true);
+            ReglasAsistencia::exigirFecha($fecha, (int) $datos->id_ciclo);
             $matriculas = collect($data['asistencias'])->pluck('id_matricula')->all();
             $matriculasValidas = DB::table('matriculas')
                 ->whereIn('id', $matriculas)
@@ -91,6 +93,7 @@ class AsistenciaController extends Controller
             ->whereIn('asistencias.id', $politica->consulta($request->user(), 'asistencias')->select('asistencias.id'))
             ->select('asistencias.*', 'asignaturas.nombre as asignatura', 'asignaturas.codigo as codigo_asignatura');
 
+        $request->validate(['fecha_inicio' => ['nullable', 'date_format:Y-m-d'], 'fecha_fin' => ['nullable', 'date_format:Y-m-d']]);
         if ($request->filled('fecha_inicio')) {
             $consulta->whereDate('asistencias.fecha', '>=', $request->date('fecha_inicio'));
         }

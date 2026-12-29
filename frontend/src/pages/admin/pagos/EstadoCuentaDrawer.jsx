@@ -46,7 +46,7 @@ export default function EstadoCuentaDrawer({
             ['Total', total, '#9CA3AF'],
             ['Pagado', pagado, '#10B981'],
             ['Pendiente', pendiente, '#F59E0B'],
-            ['Vencido', vencido, '#EF4444'],
+            ['Vencido', vencido, '#F25555'],
           ].map(([etiqueta, valor, color]) => (
             <div key={etiqueta} className="rounded-xl border border-line bg-card p-3 text-center">
               <p className="font-display text-sm font-bold" style={{ color }}>{dinero(valor)}</p>

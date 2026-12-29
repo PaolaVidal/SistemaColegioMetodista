@@ -160,7 +160,7 @@ export default function AsignacionesDocente({
                     <BotonIcono
                       icono={X}
                       etiqueta={`Quitar ${a.asignatura} de ${a.grado} ${a.seccion}`}
-                      color="#EF4444"
+                      color="#F25555"
                       deshabilitado={procesando}
                       onClick={() => quitar(a)}
                     />

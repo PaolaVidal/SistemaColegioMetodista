@@ -338,7 +338,7 @@ const REPORTES_DOCENTE = [
     etiqueta: 'Estudiantes en riesgo',
     descripcion: `Promedios de período menores que ${NOTA_MINIMA}`,
     icono: AlertTriangle,
-    color: '#EF4444',
+    color: '#F25555',
     categoria: 'seguimiento',
     filtros: [filtroCiclo, filtroClase],
     generar: reporteRiesgo,

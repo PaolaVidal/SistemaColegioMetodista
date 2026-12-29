@@ -81,7 +81,7 @@ function BotonLibretasSeccion({ libreta }) {
         {descargando ? <LoaderCircle size={12} className="animate-spin" /> : <FileDown size={12} />}
         {descargando ? 'Generando libretas...' : 'Libretas de la sección (Word)'}
       </button>
-      {error && <p className="text-[10px] text-[#EF4444]">{error}</p>}
+      {error && <p className="text-[10px] text-[#F25555]">{error}</p>}
     </div>
   );
 }

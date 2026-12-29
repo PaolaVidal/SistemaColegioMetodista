@@ -37,7 +37,7 @@ export default function HistorialAsistenciaDrawer({ estudiante, registros, onClo
     >
       <div className="space-y-4 p-5">
         {ausencias >= MINIMO_AUSENCIAS_RECURRENTES && (
-          <div className="flex items-start gap-2 rounded-lg border border-[#EF444440] bg-[#EF444415] p-3 text-xs text-[#EF4444]">
+          <div className="flex items-start gap-2 rounded-lg border border-[#F2555540] bg-[#F2555515] p-3 text-xs text-[#F25555]">
             <AlertTriangle size={13} className="mt-0.5 flex-shrink-0" />
             <span>{`Este estudiante registra ${ausencias} ausencias en el período: inasistencia recurrente detectada.`}</span>
           </div>
@@ -46,7 +46,7 @@ export default function HistorialAsistenciaDrawer({ estudiante, registros, onClo
         <div className="grid grid-cols-4 gap-2">
           {[
             ['Presentes', contar('Presente'), '#10B981'],
-            ['Ausentes', ausencias, '#EF4444'],
+            ['Ausentes', ausencias, '#F25555'],
             ['Tardanzas', contar('Tardanza'), '#F59E0B'],
             ['% Asist.', porcentaje === null ? '—' : `${porcentaje}%`, colorPorcentaje(porcentaje)],
           ].map(([etiqueta, valor, color]) => (
@@ -69,7 +69,7 @@ export default function HistorialAsistenciaDrawer({ estudiante, registros, onClo
                   <div className="mb-1.5 flex items-center justify-between">
                     <span className="text-xs text-gray-300">{a.asignatura}</span>
                     <div className="flex items-center gap-3 text-[11px]">
-                      {a.ausencias > 0 && <span className="text-[#EF4444]">{`${a.ausencias} ausencias`}</span>}
+                      {a.ausencias > 0 && <span className="text-[#F25555]">{`${a.ausencias} ausencias`}</span>}
                       <span className="font-semibold" style={{ color }}>{`${a.porcentaje}%`}</span>
                     </div>
                   </div>

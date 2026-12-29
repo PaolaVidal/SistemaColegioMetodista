@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Policies\Api\ResourcePolicy;
 use App\Services\ContextoAuditoriaService;
 use App\Services\CuentasCobroService;
+use App\Support\ReglasMatricula;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -85,10 +86,8 @@ class InscripcionController extends Controller
         if (DB::table('matriculas')->where('id_estudiante', $datos['id_estudiante'])->where('id_ciclo', $datos['id_ciclo'])->exists()) {
             throw ValidationException::withMessages(['id_ciclo' => 'El estudiante ya tiene matrícula en ese ciclo.']);
         }
-        $ocupados = DB::table('matriculas')->where('id_seccion', $seccion->id)->where('estado', true)->count();
-        if ($seccion->capacidad !== null && $ocupados >= $seccion->capacidad) {
-            throw ValidationException::withMessages(['id_seccion' => 'La sección ya no tiene cupos disponibles.']);
-        }
+        ReglasMatricula::exigirEstudianteActivo((int) $datos['id_estudiante']);
+        ReglasMatricula::exigirCupo((int) $seccion->id);
     }
 
     // descuento null elimina el existente; un objeto lo crea o actualiza.

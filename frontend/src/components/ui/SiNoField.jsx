@@ -8,7 +8,7 @@ export default function SiNoField({
       <div className="flex gap-2">
         {[true, false].map((opcion) => {
           const activo = valor === opcion;
-          const color = opcion ? '#10B981' : '#EF4444';
+          const color = opcion ? '#10B981' : '#F25555';
           return (
             <button
               key={String(opcion)}
@@ -19,7 +19,7 @@ export default function SiNoField({
               style={{
                 background: activo ? `${color}20` : 'var(--color-base)',
                 borderColor: activo ? color : 'var(--color-line)',
-                color: activo ? color : '#6B7280',
+                color: activo ? color : '#949bab',
               }}
             >
               {opcion ? 'Sí' : 'No'}

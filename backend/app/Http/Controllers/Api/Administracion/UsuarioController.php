@@ -96,12 +96,65 @@ class UsuarioController extends CrudController
         return $persona;
     }
 
+    protected function reglasAdicionales(): array
+    {
+        return ['contrasena' => ['min:8'], 'correo' => ['email']];
+    }
+
+    protected function mensajesValidacion(): array
+    {
+        return [
+            'contrasena.min' => 'La contraseña debe tener al menos 8 caracteres.',
+            'correo.email' => 'Escriba un correo electrónico válido.',
+        ];
+    }
+
+    public function destroy(int $registro)
+    {
+        abort_if($registro === (int) request()->user()->id, 422, 'No puede eliminar su propia cuenta.');
+
+        return parent::destroy($registro);
+    }
+
+    // Evita que el administrador se quede fuera del sistema por accidente.
+    private function protegerCuentaPropia(array $datos, ?object $actual): void
+    {
+        if ((int) $actual?->id !== (int) request()->user()->id) {
+            return;
+        }
+        if (array_key_exists('activo', $datos) && ! $datos['activo']) {
+            throw ValidationException::withMessages(['activo' => 'No puede desactivar su propia cuenta.']);
+        }
+        if (isset($datos['id_rol']) && (int) $datos['id_rol'] !== (int) $actual->id_rol) {
+            throw ValidationException::withMessages(['id_rol' => 'No puede cambiar el rol de su propia cuenta.']);
+        }
+    }
+
+    // El inicio de sesión no distingue mayúsculas: dos correos que solo difieren en eso serían el mismo.
+    private function exigirCorreoUnico(array $datos, ?object $actual): void
+    {
+        if (blank($datos['correo'] ?? null)) {
+            return;
+        }
+        $repetido = DB::table('usuarios')->whereRaw('lower(correo) = ?', [mb_strtolower(trim($datos['correo']))])
+            ->when($actual, fn ($q) => $q->where('id', '!=', $actual->id))->exists();
+        if ($repetido) {
+            throw ValidationException::withMessages(['correo' => 'Ese correo ya pertenece a otra cuenta.']);
+        }
+    }
+
     // El nombre de usuario también sirve para iniciar sesión, por eso no puede repetirse.
     protected function validarNegocio(array $datos, ?object $actual): void
     {
+        $this->protegerCuentaPropia($datos, $actual);
         $this->exigirCorreo($datos, $actual);
+        $this->exigirCorreoUnico($datos, $actual);
         if (! isset($datos['nombre_usuario'])) {
             return;
+        }
+        // Con una arroba, el inicio de sesión lo buscaría como correo y la cuenta no podría entrar.
+        if (str_contains($datos['nombre_usuario'], '@') && $datos['nombre_usuario'] !== $actual?->nombre_usuario) {
+            throw ValidationException::withMessages(['nombre_usuario' => 'El nombre de usuario no puede llevar el símbolo @.']);
         }
         $repetido = DB::table('usuarios')
             ->whereRaw('lower(nombre_usuario) = ?', [mb_strtolower(trim($datos['nombre_usuario']))])

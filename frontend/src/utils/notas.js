@@ -12,7 +12,7 @@ export const NIVELES_NOTA = [
     clave: 'bueno', etiqueta: 'Bueno', rango: '5–6.9', minimo: NOTA_MINIMA, color: '#F59E0B',
   },
   {
-    clave: 'riesgo', etiqueta: 'En riesgo', rango: '<5', minimo: -Infinity, color: '#EF4444',
+    clave: 'riesgo', etiqueta: 'En riesgo', rango: '<5', minimo: -Infinity, color: '#F25555',
   },
 ];
 

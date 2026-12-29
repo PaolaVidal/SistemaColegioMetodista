@@ -6,7 +6,7 @@ import { ListaDemeritos } from '../../components/demeritos/HistorialDemeritos';
 import Alerta from '../../components/ui/Alerta';
 import Cargando from '../../components/ui/Cargando';
 import StatCard from '../../components/ui/StatCard';
-import { fechaCorta, nombreCompleto } from '../../utils/formato';
+import { fechaDeInstante, nombreCompleto } from '../../utils/formato';
 import { usePortalEstudiante } from './comunes';
 import { useHijo } from './contextoHijo';
 
@@ -42,13 +42,13 @@ export default function DemeritosEstudiante() {
           icono={vigentes.length ? ShieldAlert : ShieldCheck}
           etiqueta="Deméritos vigentes"
           valor={vigentes.length}
-          color={vigentes.length ? '#EF4444' : '#10B981'}
+          color={vigentes.length ? '#F25555' : '#10B981'}
         />
         <StatCard icono={Ban} etiqueta="Anulados" valor={anulados} color="#9CA3AF" />
         <StatCard
           icono={CalendarClock}
           etiqueta="Último vigente"
-          valor={vigentes[0] ? fechaCorta(vigentes[0].fecha) : '—'}
+          valor={vigentes[0] ? fechaDeInstante(vigentes[0].fecha) : '—'}
           color="#e58fa8"
         />
       </div>

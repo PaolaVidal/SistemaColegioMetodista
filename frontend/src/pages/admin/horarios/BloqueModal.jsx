@@ -79,7 +79,7 @@ export default function BloqueModal({
           {bloque && (
             <Boton
               variante="secundario"
-              className="mr-auto text-[#EF4444]"
+              className="mr-auto text-[#F25555]"
               deshabilitado={procesando}
               onClick={() => ejecutar(() => eliminarBloque(bloque.id), 'Bloque eliminado.')}
             >

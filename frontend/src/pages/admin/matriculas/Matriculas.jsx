@@ -19,7 +19,7 @@ import useOrden from '../../../hooks/useOrden';
 import { mensajeError } from '../../../services/api';
 import { cargarMatriculas } from '../../../services/matriculas';
 import {
-  fechaCorta, iniciales, nombreCiclo, nombreCompleto,
+  fechaDeInstante, iniciales, nombreCiclo, nombreCompleto,
 } from '../../../utils/formato';
 import { ESTADOS_MATRICULA, codigoMatricula } from './estados';
 import MatriculaModal from './MatriculaModal';
@@ -124,7 +124,7 @@ export default function Matriculas() {
         <StatCard icono={ClipboardList} etiqueta="Total matrículas" valor={datos.matriculas.length} color="#c2416b" />
         <StatCard icono={CheckCircle} etiqueta="Activas" valor={contar('Activa')} color="#10B981" />
         <StatCard icono={Check} etiqueta="Finalizadas" valor={contar('Finalizada')} color="#9CA3AF" />
-        <StatCard icono={XCircle} etiqueta="Anuladas" valor={contar('Anulada')} color="#EF4444" />
+        <StatCard icono={XCircle} etiqueta="Anuladas" valor={contar('Anulada')} color="#F25555" />
       </div>
 
       <Alerta tipo="exito">{aviso}</Alerta>
@@ -252,7 +252,7 @@ export default function Matriculas() {
                         {m.seccion}
                       </span>
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-gray-400">{fechaCorta(m.fecha_matricula)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-gray-400">{fechaDeInstante(m.fecha_matricula)}</td>
                     <td className="px-4 py-3"><Pill color={color} icono={icono}>{m.estadoTexto}</Pill></td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-0.5">

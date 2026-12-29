@@ -148,7 +148,7 @@ export default function Asistencia() {
       etiqueta: 'Asistencias', valor: contar('Presente'), color: '#10B981', icono: CheckCircle, detalle: proporcion(contar('Presente')),
     },
     {
-      etiqueta: 'Ausencias', valor: contar('Ausente'), color: '#EF4444', icono: XCircle, detalle: proporcion(contar('Ausente')),
+      etiqueta: 'Ausencias', valor: contar('Ausente'), color: '#F25555', icono: XCircle, detalle: proporcion(contar('Ausente')),
     },
     {
       etiqueta: 'Tardanzas', valor: contar('Tardanza'), color: '#F59E0B', icono: Clock, detalle: proporcion(contar('Tardanza')),
@@ -197,7 +197,7 @@ export default function Asistencia() {
                 <YAxis allowDecimals={false} tick={EJE} axisLine={false} tickLine={false} width={28} />
                 <Tooltip content={<TooltipAsistencia />} cursor={{ fill: '#3d262d80' }} />
                 <Bar dataKey="Presentes" fill="#10B981" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="Ausentes" fill="#EF4444" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="Ausentes" fill="#F25555" radius={[3, 3, 0, 0]} />
                 <Bar dataKey="Tardanzas" fill="#F59E0B" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -207,10 +207,10 @@ export default function Asistencia() {
         <div className="overflow-hidden rounded-xl border border-line bg-card">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <div className="flex items-center gap-2">
-              <AlertTriangle size={14} className="text-[#EF4444]" />
+              <AlertTriangle size={14} className="text-[#F25555]" />
               <p className="font-display text-xs font-semibold text-white">Inasistencias recurrentes</p>
             </div>
-            <span className="rounded-full bg-[#EF444420] px-2 py-0.5 text-xs font-semibold text-[#EF4444]">{recurrentes.length}</span>
+            <span className="rounded-full bg-[#F2555520] px-2 py-0.5 text-xs font-semibold text-[#F25555]">{recurrentes.length}</span>
           </div>
           <div className="max-h-52 divide-y divide-line overflow-y-auto">
             {recurrentes.map((r) => (
@@ -220,14 +220,14 @@ export default function Asistencia() {
                 onClick={() => setIdEstudianteDrawer(r.id)}
                 className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-line/50"
               >
-                <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-[#EF444430]">
-                  <TrendingDown size={12} className="text-[#EF4444]" />
+                <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-[#F2555530]">
+                  <TrendingDown size={12} className="text-[#F25555]" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-display text-xs font-semibold text-white">{nombreCompleto(r.registro?.estudiante)}</p>
                   <p className="text-[10px] text-gray-500">{`${r.registro?.grado} — Sec. ${r.registro?.seccion}`}</p>
                 </div>
-                <span className="flex-shrink-0 text-xs font-bold text-[#EF4444]">{`${r.total} falt.`}</span>
+                <span className="flex-shrink-0 text-xs font-bold text-[#F25555]">{`${r.total} falt.`}</span>
               </button>
             ))}
             {recurrentes.length === 0 && <p className="px-4 py-6 text-center text-xs text-gray-600">Sin inasistencias recurrentes</p>}
@@ -248,8 +248,8 @@ export default function Asistencia() {
             {datos.ciclos.map((c) => <option key={c.id} value={c.id}>{nombreCiclo(c)}</option>)}
           </SelectFiltro>
           <div
-            className={`flex flex-shrink-0 flex-wrap items-center gap-1.5 rounded-lg border bg-base px-3 py-2 text-xs text-gray-500
-              ${rangoInvertido ? 'border-[#EF4444]' : 'border-line'}`}
+            className={`flex max-w-full flex-wrap items-center gap-1.5 rounded-lg border bg-base px-3 py-2 text-xs text-gray-500
+              ${rangoInvertido ? 'border-[#F25555]' : 'border-line'}`}
           >
             <Calendar size={12} />
             {[['desde', 'Desde', { max: filtros.hasta }], ['hasta', 'hasta', { min: filtros.desde }]].map(([campo, texto, limite]) => (
@@ -308,7 +308,7 @@ export default function Asistencia() {
             aria-pressed={filtros.recurrentes}
             onClick={() => cambiarFiltro('recurrentes', !filtros.recurrentes)}
             className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 font-display text-xs font-medium transition-all
-              ${filtros.recurrentes ? 'border-[#EF4444] bg-[#EF444415] text-[#EF4444]' : 'border-line bg-base text-gray-500'}`}
+              ${filtros.recurrentes ? 'border-[#F25555] bg-[#F2555515] text-[#F25555]' : 'border-line bg-base text-gray-500'}`}
           >
             <AlertTriangle size={12} />Inasistencias recurrentes
           </button>
@@ -324,7 +324,7 @@ export default function Asistencia() {
           <span className="ml-auto text-xs text-gray-500">{`${filtrados.length.toLocaleString('es-SV')} registros`}</span>
         </div>
         {rangoInvertido && (
-          <p className="mt-2 text-[11px] text-[#EF4444]">La fecha final es anterior a la inicial: corrija el rango para ver registros.</p>
+          <p className="mt-2 text-[11px] text-[#F25555]">La fecha final es anterior a la inicial: corrija el rango para ver registros.</p>
         )}
       </div>
 
@@ -365,7 +365,7 @@ export default function Asistencia() {
                             <span
                               title="Inasistencia recurrente"
                               className="absolute -top-0.5 -right-0.5 flex h-3 w-3 items-center justify-center rounded-full border border-card
-                                bg-[#EF4444]"
+                                bg-[#F25555]"
                             >
                               <AlertTriangle size={7} className="text-white" />
                             </span>

@@ -26,8 +26,8 @@ Route::apiResource('matriculas', MatriculaController::class)->parameters(['matri
 Route::apiResource('asignaciones-cursos', AsignacionCursoController::class)
     ->parameters(['asignaciones-cursos' => 'registro'])->middleware('permiso:asignaciones_cursos');
 // Cambio de docente en clases y grados; solo el administrador (se verifica en el controlador).
-Route::get('docentes/{docente}/relevo', [RelevoDocenteController::class, 'show'])->whereNumber('docente');
-Route::post('docentes/{docente}/relevo', [RelevoDocenteController::class, 'store'])->whereNumber('docente');
+Route::get('docentes/{docente}/relevo', [RelevoDocenteController::class, 'show']);
+Route::post('docentes/{docente}/relevo', [RelevoDocenteController::class, 'store']);
 Route::apiResource('horarios', HorarioController::class)->parameters(['horarios' => 'registro'])->middleware('permiso:horarios');
 Route::apiResource('evaluaciones', EvaluacionController::class)->parameters(['evaluaciones' => 'registro'])->middleware('permiso:evaluaciones');
 Route::apiResource('calificaciones', CalificacionRegistroController::class)
@@ -59,17 +59,17 @@ Route::get('planificaciones/{registro}/archivo', [PlanificacionController::class
 
 // Número y fechas de las entregas de planificaciones por ciclo y nivel (lectura para el personal; edición del administrador).
 Route::get('entregas-planificacion', [EntregaPlanificacionController::class, 'index']);
-Route::put('entregas-planificacion/{ciclo}', [EntregaPlanificacionController::class, 'update'])->whereNumber('ciclo');
+Route::put('entregas-planificacion/{ciclo}', [EntregaPlanificacionController::class, 'update']);
 
 // Portal del estudiante: solo lectura de sus propios datos; la autorización se hace dentro del controlador.
 Route::get('estudiante/portal', [PortalEstudianteController::class, 'index']);
 // Portal del encargado: sus hijos vinculados y el mismo portal de solo lectura para cada uno.
 Route::get('encargado/hijos', [PortalEstudianteController::class, 'hijos']);
-Route::get('encargado/hijos/{estudiante}/portal', [PortalEstudianteController::class, 'hijo'])->whereNumber('estudiante');
+Route::get('encargado/hijos/{estudiante}/portal', [PortalEstudianteController::class, 'hijo']);
 
 // Solo lectura para el docente encargado; la autorización se hace dentro del controlador.
 Route::get('docente/grados-a-cargo', [GradoEncargadoController::class, 'index']);
 
 // Libretas de calificaciones en Word (plantilla oficial): de un estudiante o de toda una sección.
-Route::get('reportes/libreta/{estudiante}', [LibretaController::class, 'descargar'])->whereNumber('estudiante');
+Route::get('reportes/libreta/{estudiante}', [LibretaController::class, 'descargar']);
 Route::get('reportes/libretas', [LibretaController::class, 'seccion']);

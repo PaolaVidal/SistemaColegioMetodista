@@ -11,6 +11,7 @@ import descargarCsv from '../../utils/exportar';
 import VistaReporte from '../admin/reportes/VistaReporte';
 import { useCarga } from './comunes';
 import REPORTES_DOCENTE, { GRUPOS_REPORTES } from './definicionesReportes';
+import { fechaIso } from '../../utils/formato';
 
 async function cargarCatalogo() {
   const [contexto, encargos] = await Promise.all([cargarContextoDocente(), cargarGradosACargo()]);
@@ -217,7 +218,7 @@ export default function ReportesDocente() {
             filtrosTexto={textoFiltros()}
             generado={generado}
             onNuevo={() => setEstado('configurando')}
-            onCsv={(filas) => descargarCsv(`reporte-${definicion.id}-${new Date().toISOString().slice(0, 10)}.csv`, resultado.columnas, filas)}
+            onCsv={(filas) => descargarCsv(`reporte-${definicion.id}-${fechaIso(new Date())}.csv`, resultado.columnas, filas)}
           />
         )}
       </div>

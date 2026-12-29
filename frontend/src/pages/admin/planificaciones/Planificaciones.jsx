@@ -18,7 +18,7 @@ import {
   descargarPlanificacion, hoyISO, obtenerPlanificaciones, obtenerRangosEntregas,
 } from '../../../services/portalDocente';
 import { obtenerTodos } from '../../../services/recursos';
-import { fechaCorta, nombreCiclo } from '../../../utils/formato';
+import { fechaDeInstante, nombreCiclo } from '../../../utils/formato';
 import {
   NIVELES, entregaDeFecha, entregasDe, estadoRango, iconoArchivo, nivelDeGrado, nombreEntrega, rango, tamano,
 } from '../../../utils/planificaciones';
@@ -330,7 +330,7 @@ export default function Planificaciones() {
                             <span className="block text-[10px] text-gray-500">
                               {[
                                 tamano(p.tamano_bytes),
-                                `subido ${fechaCorta(p.fecha_subida)}`,
+                                `subido ${fechaDeInstante(p.fecha_subida)}`,
                                 p.clases_documento > 1 ? `en ${p.clases_documento} clases` : '',
                               ].filter(Boolean).join(' · ')}
                             </span>

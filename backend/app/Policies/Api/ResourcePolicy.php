@@ -3,6 +3,7 @@
 namespace App\Policies\Api;
 
 use App\Models\Usuario;
+use App\Support\HoraEscolar;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -111,10 +112,11 @@ class ResourcePolicy
     public function aplicarAlcance(Builder $consulta, Usuario $usuario, string $tabla): Builder
     {
         $rol = $this->rol($usuario);
-        // Cada rol ve solo los anuncios dirigidos a todos o a su rol; el administrador los ve todos.
+        // Cada rol ve solo los anuncios ya publicados dirigidos a todos o a su rol; el administrador los ve todos.
         if ($tabla === 'anuncios' && $rol !== 'administrador') {
-            return $consulta->where(fn ($q) => $q->where('anuncios.destinatarios', 'todos')
-                ->orWhereRaw("? = ANY(string_to_array(anuncios.destinatarios, ','))", [$rol]));
+            return $consulta->where('anuncios.fecha_publicacion', '<=', HoraEscolar::ahora())
+                ->where(fn ($q) => $q->where('anuncios.destinatarios', 'todos')
+                    ->orWhereRaw("? = ANY(string_to_array(anuncios.destinatarios, ','))", [$rol]));
         }
         if ($rol === 'administrador' || $rol === 'secretaria') {
             return $consulta;
@@ -176,7 +178,7 @@ class ResourcePolicy
             'pagos' => $consulta->whereIn('pagos.id_cuenta_cobrar', $cuentas()),
             // Estudiantes y familias no ven borradores ni tareas programadas para publicarse después.
             'tareas' => $consulta->whereIn('tareas.id_asignacion_curso', $asignaciones())
-                ->where('tareas.estado', '<>', 'borrador')->where('tareas.fecha_publicacion', '<=', now()),
+                ->where('tareas.estado', '<>', 'borrador')->where('tareas.fecha_publicacion', '<=', HoraEscolar::ahora()),
             'horarios', 'evaluaciones' => $consulta->whereIn($tabla.'.id_asignacion_curso', $asignaciones()),
             'responsables' => $rol === 'responsable'
                 ? $consulta->where('responsables.id_usuario', $usuario->id)

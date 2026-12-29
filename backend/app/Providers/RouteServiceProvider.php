@@ -40,6 +40,11 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(config('app.api_rate_limit'))->by($request->user()?->id ?: $request->ip());
         });
 
+        // Un id que no es un número (o no cabe en la columna) no existe: responde 404 en lugar de un error 500.
+        foreach (['registro', 'ciclo', 'asignatura', 'docente', 'estudiante', 'responsable', 'asignacion', 'evaluacion'] as $id) {
+            Route::pattern($id, '[0-9]{1,9}');
+        }
+
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api')

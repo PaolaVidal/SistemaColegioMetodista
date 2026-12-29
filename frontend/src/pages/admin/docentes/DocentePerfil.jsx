@@ -3,7 +3,7 @@ import {
   BookOpen, Calendar, CheckCircle, Clock, CreditCard, Edit3, GraduationCap, IdCard, Mail, Phone, Trash2, User,
   UserX, XCircle,
 } from 'lucide-react';
-import { fechaCorta, iniciales, nombreCompleto } from '../../../utils/formato';
+import { fechaDeInstante, iniciales, nombreCompleto } from '../../../utils/formato';
 import AsignacionesDocente from './AsignacionesDocente';
 import {
   codigoDocente, colorDocente, grados, horasSemanales, materias,
@@ -56,7 +56,7 @@ export default function DocentePerfil({
       icono: Clock, etiqueta: 'Horas/sem', valor: `${horasSemanales(docente)}h`, color: '#10B981',
     },
     {
-      icono: Calendar, etiqueta: 'Registro', valor: fechaCorta(docente.created_at), color: '#F59E0B',
+      icono: Calendar, etiqueta: 'Registro', valor: fechaDeInstante(docente.created_at), color: '#F59E0B',
     },
   ];
 
@@ -72,7 +72,7 @@ export default function DocentePerfil({
     <div className="flex h-full flex-col">
       <div className="flex-shrink-0 border-b border-line px-7 py-6">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-4">
+          <div className="flex min-w-0 items-center gap-4">
             <div
               className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl text-lg font-bold text-white"
               style={{ background: `linear-gradient(135deg,${color},${color}99)` }}
@@ -81,14 +81,14 @@ export default function DocentePerfil({
             </div>
             <div>
               <h2 className="font-display text-xl leading-tight font-bold text-white">{nombreCompleto(docente)}</h2>
-              <p className="mt-0.5 text-sm text-gray-400">{listaMaterias.join(', ') || 'Sin asignaturas asignadas'}</p>
+              <p className="mt-0.5 line-clamp-2 text-sm text-gray-400" title={listaMaterias.join(', ')}>{listaMaterias.join(', ') || 'Sin asignaturas asignadas'}</p>
               <p className="mt-0.5 text-[11px] text-gray-600">{codigoDocente(docente)}</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span
               className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold"
-              style={docente.activo ? { background: '#10B98120', color: '#10B981' } : { background: '#EF444420', color: '#EF4444' }}
+              style={docente.activo ? { background: '#10B98120', color: '#10B981' } : { background: '#F2555520', color: '#F25555' }}
             >
               {docente.activo ? <CheckCircle size={11} /> : <XCircle size={11} />}
               {docente.activo ? 'Activo' : 'Inactivo'}
@@ -114,7 +114,7 @@ export default function DocentePerfil({
               type="button"
               onClick={onEliminar}
               className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-gray-400
-                transition-colors hover:border-[#EF4444] hover:text-[#EF4444]"
+                transition-colors hover:border-[#F25555] hover:text-[#F25555]"
             >
               <Trash2 size={12} />Eliminar
             </button>

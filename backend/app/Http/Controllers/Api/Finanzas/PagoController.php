@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Finanzas;
 use App\Http\Controllers\Api\Support\CrudController;
 use App\Services\CuentasCobroService;
 use App\Services\PagoNotificacionService;
+use App\Support\HoraEscolar;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -20,7 +21,7 @@ class PagoController extends CrudController
         // El comprobante se numera solo (REC-AAAAMMDD-0001); se ignora uno enviado a mano.
         $request->merge([
             'registrado_por' => $request->user()->id,
-            'fecha_pago' => $request->input('fecha_pago', now()->toDateString()),
+            'fecha_pago' => $request->input('fecha_pago', HoraEscolar::hoy()),
             'numero_comprobante' => self::COMPROBANTE_AUTOMATICO,
         ]);
 
@@ -59,11 +60,22 @@ class PagoController extends CrudController
 
     protected function reglasAdicionales(): array
     {
-        return ['monto_pago' => ['gt:0']];
+        return ['monto_pago' => ['min:0.01', 'decimal:0,2']];
+    }
+
+    protected function mensajesValidacion(): array
+    {
+        return [
+            'monto_pago.min' => 'El pago debe ser de al menos $0.01.',
+            'monto_pago.decimal' => 'El monto del pago admite como máximo dos decimales.',
+        ];
     }
 
     protected function validarNegocio(array $datos, ?object $actual): void
     {
+        if (isset($datos['fecha_pago']) && substr($datos['fecha_pago'], 0, 10) > HoraEscolar::hoy()) {
+            throw ValidationException::withMessages(['fecha_pago' => 'La fecha del pago no puede ser posterior a hoy.']);
+        }
         $cuentaId = $datos['id_cuenta_cobrar'] ?? $actual?->id_cuenta_cobrar;
         $monto = $datos['monto_pago'] ?? $actual?->monto_pago;
         if (! $cuentaId || ! $monto) {

@@ -5,18 +5,12 @@ import Field from '../../../components/ui/Field';
 import Modal from '../../../components/ui/Modal';
 import { mensajeError } from '../../../services/api';
 import { registrarPago } from '../../../services/pagos';
-import { dinero, nombreCompleto } from '../../../utils/formato';
-
-function hoy() {
-  const fecha = new Date();
-  fecha.setMinutes(fecha.getMinutes() - fecha.getTimezoneOffset());
-  return fecha.toISOString().slice(0, 10);
-}
+import { dinero, fechaIso, nombreCompleto } from '../../../utils/formato';
 
 export default function RegistrarPagoModal({ cuenta, onClose, onRegistrado }) {
   const [form, setForm] = useState({
     monto: String(cuenta.saldo.toFixed(2)),
-    fecha: hoy(),
+    fecha: fechaIso(new Date()),
     concepto: `Pago de ${cuenta.concepto.toLowerCase()}`.slice(0, 255),
   });
   const [error, setError] = useState('');
@@ -97,13 +91,13 @@ export default function RegistrarPagoModal({ cuenta, onClose, onRegistrado }) {
           />
         </Field>
         <Field id="pago-fecha" etiqueta="Fecha de pago *">
-          <input id="pago-fecha" name="fecha" type="date" className="input-field" value={form.fecha} onChange={alEscribir} />
+          <input id="pago-fecha" name="fecha" type="date" className="input-field" max={fechaIso(new Date())} value={form.fecha} onChange={alEscribir} />
         </Field>
         <div className="col-span-2 rounded-lg border border-line bg-card px-3 py-2">
           <p className="font-display text-[11px] font-medium text-gray-400">N.º de comprobante</p>
           <p className="mt-0.5 text-xs text-gray-300">
             Se asigna automáticamente al guardar:
-            <span className="ml-1 font-mono text-brand-soft">{`REC-${hoy().replace(/-/g, '')}-####`}</span>
+            <span className="ml-1 font-mono text-brand-soft">{`REC-${fechaIso(new Date()).replace(/-/g, '')}-####`}</span>
             <span className="text-gray-500"> (fecha de registro + correlativo del día)</span>
           </p>
         </div>

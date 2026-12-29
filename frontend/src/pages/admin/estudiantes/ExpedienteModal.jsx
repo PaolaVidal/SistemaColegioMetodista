@@ -11,7 +11,7 @@ import Modal from '../../../components/ui/Modal';
 import { mensajeError } from '../../../services/api';
 import { obtenerExpediente } from '../../../services/estudiantes';
 import {
-  edad, fechaCorta, iniciales, nombreCompleto,
+  edad, fechaCorta, fechaDeInstante, iniciales, nombreCompleto,
 } from '../../../utils/formato';
 import { SECCIONES_FICHA } from './camposFicha';
 import FormSection from './FormSection';
@@ -137,7 +137,7 @@ export default function ExpedienteModal({ estudiante, onClose, onEditar }) {
                 <Dato etiqueta="Usuario" valor={expediente.usuario.nombre_usuario} />
                 <Dato etiqueta="Correo de acceso" valor={expediente.usuario.correo} />
                 <Dato etiqueta="Estado" valor={expediente.usuario.activo ? 'Activa' : 'Inactiva'} />
-                <Dato etiqueta="Último acceso" valor={expediente.usuario.ultimo_login ? fechaCorta(expediente.usuario.ultimo_login) : 'Nunca'} />
+                <Dato etiqueta="Último acceso" valor={expediente.usuario.ultimo_login ? fechaDeInstante(expediente.usuario.ultimo_login) : 'Nunca'} />
               </>
             ) : <p className="col-span-2 text-xs text-gray-500">El estudiante no tiene una cuenta de acceso.</p>}
           </FormSection>

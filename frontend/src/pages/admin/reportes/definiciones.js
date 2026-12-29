@@ -7,7 +7,9 @@ import { cargarEstudiantes } from '../../../services/estudiantes';
 import { cargarMatriculas } from '../../../services/matriculas';
 import { cargarFinanzas, comprometido } from '../../../services/pagos';
 import { obtenerTodos } from '../../../services/recursos';
-import { dinero, fechaCorta, nombreCompleto } from '../../../utils/formato';
+import {
+  dinero, fechaCorta, fechaDeInstante, nombreCompleto,
+} from '../../../utils/formato';
 import {
   NIVELES_NOTA, NOTA_MINIMA, PERIODOS, PERIODOS_POR_DEFECTO, formatoNota, nivelNota, nombrePeriodo, promedio,
 } from '../../../utils/notas';
@@ -287,7 +289,7 @@ async function reporteMatriculas(f) {
     filas: lista
       .sort((a, b) => a.idGrado - b.idGrado || a.seccion.localeCompare(b.seccion))
       .map((m) => [nombreCompleto(m.estudiante), m.estudiante?.codigo_nie, String(m.ciclo?.fecha_inicio).slice(0, 4),
-        m.grado, m.seccion, fechaCorta(m.fecha_matricula), m.estadoTexto]),
+        m.grado, m.seccion, fechaDeInstante(m.fecha_matricula), m.estadoTexto]),
   };
 }
 

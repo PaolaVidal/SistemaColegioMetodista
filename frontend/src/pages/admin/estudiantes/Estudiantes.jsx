@@ -44,8 +44,8 @@ function IndicadoresSalud({ ficha }) {
   return (
     <div className="flex items-center gap-1">
       {ficha.padece_enfermedad && (
-        <span title={ficha.tipo_enfermedad || 'Enfermedad'} className="rounded bg-[#EF444420] p-1">
-          <Heart size={11} className="text-[#EF4444]" />
+        <span title={ficha.tipo_enfermedad || 'Enfermedad'} className="rounded bg-[#F2555520] p-1">
+          <Heart size={11} className="text-[#F25555]" />
         </span>
       )}
       {ficha.posee_discapacidad && (
@@ -194,7 +194,7 @@ export default function Estudiantes() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <StatCard icono={Users} etiqueta="Total estudiantes" valor={datos.estudiantes.length} color="#c2416b" />
         <StatCard icono={CheckCircle} etiqueta="Activos" valor={activos} color="#10B981" />
-        <StatCard icono={XCircle} etiqueta="Inactivos" valor={datos.estudiantes.length - activos} color="#EF4444" />
+        <StatCard icono={XCircle} etiqueta="Inactivos" valor={datos.estudiantes.length - activos} color="#F25555" />
         <StatCard
           icono={Heart}
           etiqueta="Con indicadores de salud"
@@ -392,7 +392,7 @@ export default function Estudiantes() {
 
       <div className="flex flex-wrap items-center gap-4 text-[11px] text-gray-500">
         <span className="font-medium text-gray-400">Indicadores de salud:</span>
-        <span className="flex items-center gap-1 text-[#EF4444]"><Heart size={11} />Enfermedad</span>
+        <span className="flex items-center gap-1 text-[#F25555]"><Heart size={11} />Enfermedad</span>
         <span className="flex items-center gap-1 text-[#F59E0B]"><ShieldAlert size={11} />Discapacidad</span>
         <span className="flex items-center gap-1 text-[#A78BFA]"><Pill size={11} />Alergia a medicamentos</span>
         <span className="ml-auto">{`Grado y sección según la matrícula del ${nombreCiclo(datos.ciclo).toLowerCase()}`}</span>

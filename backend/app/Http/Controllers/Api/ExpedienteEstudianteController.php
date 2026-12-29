@@ -18,6 +18,7 @@ class ExpedienteEstudianteController extends Controller
         $consulta = app(ResourcePolicy::class)->consulta($request->user(), 'estudiantes')
             ->orderBy('apellidos')->orderBy('nombres');
 
+        $request->validate(['buscar' => ['nullable', 'string', 'max:100']]);
         if ($request->filled('buscar')) {
             $termino = '%'.$request->string('buscar')->trim().'%';
             $consulta->where(function ($query) use ($termino) {

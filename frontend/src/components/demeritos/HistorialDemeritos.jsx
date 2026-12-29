@@ -26,7 +26,7 @@ export function ListaDemeritos({ demeritos, vacio = 'Sin deméritos registrados.
               <p className={`text-xs whitespace-pre-line ${anulado ? 'text-gray-500 line-through' : 'text-gray-200'}`}>{d.motivo}</p>
               {anulado
                 ? <Pill color="#9CA3AF" icono={Ban}>Anulado</Pill>
-                : <Pill color="#EF4444" icono={ShieldAlert}>Vigente</Pill>}
+                : <Pill color="#F25555" icono={ShieldAlert}>Vigente</Pill>}
             </div>
             <p className="mt-1 text-[10px] text-gray-500">{`${fechaCorta(d.fecha)} · Registrado por ${d.registrado_por}`}</p>
           </li>

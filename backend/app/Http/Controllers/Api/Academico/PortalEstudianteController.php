@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Academico;
 use App\Http\Controllers\Controller;
 use App\Policies\Api\ResourcePolicy;
 use App\Services\CuentasCobroService;
+use App\Support\HoraEscolar;
 use App\Support\PeriodosAcademicos;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -153,7 +154,7 @@ class PortalEstudianteController extends Controller
         // Solo tareas ya publicadas (los borradores y las programadas a futuro no se muestran).
         $tareas = DB::table('tareas')->whereIn('id_asignacion_curso', $idsClases)
             ->where('estado', '<>', 'borrador')
-            ->where('fecha_publicacion', '<=', now())
+            ->where('fecha_publicacion', '<=', HoraEscolar::ahora())
             ->orderBy('fecha_entrega')
             ->get(['id', 'id_asignacion_curso', 'titulo', 'descripcion', 'fecha_entrega', 'fecha_publicacion', 'estado']);
 

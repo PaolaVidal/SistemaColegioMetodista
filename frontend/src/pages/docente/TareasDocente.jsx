@@ -20,6 +20,7 @@ import {
 import {
   GradoSeccion, SelectorCiclo, SelectorClase, Vacio, delCiclo, useCarga,
 } from './comunes';
+import { diasHasta } from '../../utils/formato';
 
 const ESTADOS = {
   borrador: { etiqueta: 'Borrador', color: '#9CA3AF', icono: FileEdit },
@@ -53,12 +54,8 @@ function fechaHora(fecha) {
 // Plazo de una tarea publicada respecto de hoy.
 function plazo(tarea) {
   if (tarea.estado !== 'publicada' || !tarea.entrega) return null;
-  const hoy = new Date();
-  hoy.setHours(0, 0, 0, 0);
-  const dia = new Date(tarea.entrega);
-  dia.setHours(0, 0, 0, 0);
-  const dias = Math.round((dia - hoy) / DIA_MS);
-  if (tarea.entrega < new Date()) return { texto: 'Plazo vencido', color: '#EF4444' };
+  const dias = diasHasta(tarea.entrega);
+  if (tarea.entrega < new Date()) return { texto: 'Plazo vencido', color: '#F25555' };
   if (dias === 0) return { texto: 'Vence hoy', color: '#F59E0B' };
   if (dias === 1) return { texto: 'Vence mañana', color: '#F59E0B' };
   return { texto: `Faltan ${dias} días`, color: dias <= 7 ? '#F59E0B' : '#10B981' };
@@ -233,7 +230,7 @@ export default function TareasDocente() {
           icono={AlertTriangle}
           etiqueta="Plazo vencido sin finalizar"
           valor={tareas.filter((t) => t.estado === 'publicada' && t.entrega < ahora).length}
-          color="#EF4444"
+          color="#F25555"
         />
         <StatCard icono={FileEdit} etiqueta="Borradores" valor={tareas.filter((t) => t.estado === 'borrador').length} color="#9CA3AF" />
       </div>
@@ -293,7 +290,7 @@ export default function TareasDocente() {
                       <BotonIcono icono={CheckCircle} etiqueta="Marcar como finalizada" texto="Finalizar" color="#A78BFA" onClick={() => cambiarEstado(t, 'finalizada')} />
                     )}
                     <BotonIcono icono={Pencil} etiqueta="Editar" color="#e58fa8" onClick={() => setModal(t)} />
-                    <BotonIcono icono={Trash2} etiqueta="Eliminar" color="#EF4444" onClick={() => setEliminando(t)} />
+                    <BotonIcono icono={Trash2} etiqueta="Eliminar" color="#F25555" onClick={() => setEliminando(t)} />
                   </div>
                 </div>
               </article>

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\Comunicacion;
 
 use App\Http\Controllers\Api\Support\CrudController;
+use App\Support\HoraEscolar;
+use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 class AnuncioController extends CrudController
@@ -11,6 +13,24 @@ class AnuncioController extends CrudController
     public const ROLES = ['secretaria', 'docente', 'estudiante', 'responsable'];
 
     protected string $tabla = 'anuncios';
+
+    // El autor es siempre quien publica; no se acepta el que envíe la solicitud.
+    public function store(Request $request)
+    {
+        $request->merge([
+            'autor_id' => $request->user()->id,
+            'fecha_publicacion' => $request->input('fecha_publicacion') ?? HoraEscolar::ahora(),
+        ]);
+
+        return parent::store($request);
+    }
+
+    public function update(Request $request, int $registro)
+    {
+        $request->offsetUnset('autor_id');
+
+        return parent::update($request, $registro);
+    }
 
     protected function preparar(array $datos): array
     {

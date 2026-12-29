@@ -26,8 +26,6 @@ class AnuncioEnteradoController extends Controller
         $usuario = $request->user();
         abort_unless($this->politica->rol($usuario) === 'docente', 403, 'Solo los docentes confirman que están enterados de un anuncio.');
         abort_unless($this->politica->visible($usuario, 'anuncios', $registro), 404, 'Anuncio no encontrado.');
-        $publicado = DB::table('anuncios')->where('id', $registro)->where('fecha_publicacion', '<=', now())->exists();
-        abort_unless($publicado, 422, 'El anuncio aún no se ha publicado.');
 
         DB::table('anuncio_enterados')->insertOrIgnore(['id_anuncio' => $registro, 'id_usuario' => $usuario->id, 'enterado_en' => now()]);
 

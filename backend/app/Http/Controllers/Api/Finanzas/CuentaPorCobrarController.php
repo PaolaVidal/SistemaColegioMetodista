@@ -76,19 +76,53 @@ class CuentaPorCobrarController extends CrudController
         return response()->json(['quitados' => $quitados]);
     }
 
+    // El saldo y el estado salen siempre de los pagos y del vencimiento: nadie los escribe a mano.
+    public function store(Request $request)
+    {
+        $this->rechazarCalculados($request);
+        $request->merge(['saldo_pendiente' => 0]);
+
+        return parent::store($request);
+    }
+
+    public function update(Request $request, int $registro)
+    {
+        $this->rechazarCalculados($request);
+
+        return parent::update($request, $registro);
+    }
+
+    private function rechazarCalculados(Request $request): void
+    {
+        $request->validate(['saldo_pendiente' => ['prohibited'], 'estado' => ['prohibited']], [
+            'saldo_pendiente.prohibited' => 'El saldo se calcula con los pagos registrados y no se puede cambiar a mano.',
+            'estado.prohibited' => 'El estado se calcula con los pagos y el vencimiento, y no se puede cambiar a mano.',
+        ]);
+    }
+
+    protected function validarNegocio(array $datos, ?object $actual): void
+    {
+        if ($actual === null) {
+            return;
+        }
+        $total = (float) ($datos['monto_original'] ?? $actual->monto_original) + (float) ($datos['monto_mora'] ?? $actual->monto_mora);
+        if (round($total, 2) < round((float) DB::table('pagos')->where('id_cuenta_cobrar', $actual->id)->sum('monto_pago'), 2)) {
+            throw ValidationException::withMessages(['monto_original' => 'El monto no puede ser menor que lo que ya se pagó.']);
+        }
+    }
+
     protected function reglasAdicionales(): array
     {
         return [
             'monto_original' => ['min:0'],
             'monto_mora' => ['min:0'],
-            'saldo_pendiente' => ['min:0'],
-            'estado' => ['in:pendiente,pagado,vencido'],
         ];
     }
 
     protected function despuesDeGuardar(?object $anterior, ?object $nuevo): void
     {
         if ($nuevo) {
+            app(CuentasCobroService::class)->recalcularSaldo($nuevo->id);
             app(MoraNotificacionService::class)->evaluar($nuevo->id);
         }
     }

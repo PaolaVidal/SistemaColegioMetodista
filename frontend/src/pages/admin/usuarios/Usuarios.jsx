@@ -18,7 +18,7 @@ import useOrden from '../../../hooks/useOrden';
 import { mensajeError } from '../../../services/api';
 import { cargarUsuarios, guardarUsuario } from '../../../services/usuarios';
 import useAuthStore from '../../../store/authStore';
-import { fechaCorta, nombreCompleto } from '../../../utils/formato';
+import { fechaDeInstante, nombreCompleto } from '../../../utils/formato';
 import estiloRol from './roles';
 import UsuarioModal from './UsuarioModal';
 
@@ -107,7 +107,7 @@ export default function Usuarios() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard icono={Users} etiqueta="Total usuarios" valor={datos.usuarios.length} color="#c2416b" />
         <StatCard icono={CheckCircle} etiqueta="Activos" valor={activos} color="#10B981" />
-        <StatCard icono={XCircle} etiqueta="Inactivos" valor={datos.usuarios.length - activos} color="#EF4444" />
+        <StatCard icono={XCircle} etiqueta="Inactivos" valor={datos.usuarios.length - activos} color="#F25555" />
         <StatCard
           icono={Users}
           etiqueta="Docentes"
@@ -219,8 +219,8 @@ export default function Usuarios() {
                     <td className="px-2.5 py-3 text-gray-300">{u.correo || <span className="text-gray-600">Sin correo</span>}</td>
                     <td className="px-2.5 py-3"><Pill color={color} icono={icono}>{u.rol}</Pill></td>
                     <td className="px-2.5 py-3"><EstadoBadge activo={u.activo} /></td>
-                    <td className="px-2.5 py-3 whitespace-nowrap text-gray-400">{u.ultimo_login ? fechaCorta(u.ultimo_login) : 'Nunca'}</td>
-                    <td className="px-2.5 py-3 whitespace-nowrap text-gray-400">{fechaCorta(u.created_at)}</td>
+                    <td className="px-2.5 py-3 whitespace-nowrap text-gray-400">{u.ultimo_login ? fechaDeInstante(u.ultimo_login) : 'Nunca'}</td>
+                    <td className="px-2.5 py-3 whitespace-nowrap text-gray-400">{fechaDeInstante(u.created_at)}</td>
                     <td className="px-2.5 py-3">
                       <div className="flex items-center gap-1">
                         <BotonIcono
@@ -239,7 +239,7 @@ export default function Usuarios() {
                           icono={u.activo ? ToggleRight : ToggleLeft}
                           etiqueta={tituloEstado}
                           texto={u.activo ? 'Desactivar' : 'Activar'}
-                          color={u.activo ? '#EF4444' : '#10B981'}
+                          color={u.activo ? '#F25555' : '#10B981'}
                           deshabilitado={esPropio || procesando === u.id}
                           onClick={() => alternarEstado(u)}
                         />

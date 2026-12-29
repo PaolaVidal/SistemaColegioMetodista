@@ -2,7 +2,7 @@ import { CheckCircle, Clock, XCircle } from 'lucide-react';
 
 export const ESTADOS_ASISTENCIA = {
   Presente: { color: '#10B981', icono: CheckCircle },
-  Ausente: { color: '#EF4444', icono: XCircle },
+  Ausente: { color: '#F25555', icono: XCircle },
   Tardanza: { color: '#F59E0B', icono: Clock },
   Justificado: { color: '#A78BFA', icono: CheckCircle },
 };
@@ -20,7 +20,7 @@ export function colorPorcentaje(valor) {
   if (valor === null) return '#9CA3AF';
   if (valor >= 90) return '#10B981';
   if (valor >= 80) return '#F59E0B';
-  return '#EF4444';
+  return '#F25555';
 }
 
 export function fechaConDia(fecha) {

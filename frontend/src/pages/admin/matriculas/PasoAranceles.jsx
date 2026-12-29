@@ -101,7 +101,7 @@ export default function PasoAranceles({
                   type="button"
                   onClick={() => cambiar(a.id, { tieneDescuento: !cobro.tieneDescuento })}
                   className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold ${cobro.tieneDescuento
-                    ? 'bg-[#EF444415] text-[#EF4444]' : 'bg-[#10B98115] text-[#10B981]'}`}
+                    ? 'bg-[#F2555515] text-[#F25555]' : 'bg-[#10B98115] text-[#10B981]'}`}
                 >
                   {cobro.tieneDescuento ? <X size={11} /> : <BadgePercent size={11} />}
                   {cobro.tieneDescuento ? 'Quitar descuento' : 'Agregar descuento'}

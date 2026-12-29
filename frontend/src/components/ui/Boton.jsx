@@ -1,7 +1,7 @@
 const VARIANTES = {
   primario: 'bg-brand-gradient text-white hover:opacity-90',
   secundario: 'border border-line text-gray-400 hover:text-white hover:bg-line',
-  peligro: 'bg-[#EF4444] text-white hover:opacity-90',
+  peligro: 'bg-[#DC2626] text-white hover:opacity-90',
 };
 
 export default function Boton({

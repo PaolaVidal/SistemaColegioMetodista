@@ -15,7 +15,7 @@ import {
 } from '../../../services/recursos';
 import { fechaCorta, nombreCiclo } from '../../../utils/formato';
 
-const COLOR_ESTADO = { Activo: '#c2416b', Planificado: '#A78BFA', Finalizado: '#6B7280' };
+const COLOR_ESTADO = { Activo: '#c2416b', Planificado: '#A78BFA', Finalizado: '#949bab' };
 
 function FormularioCiclo({ ciclo, onClose, onGuardado }) {
   const [form, setForm] = useState({
@@ -123,19 +123,19 @@ export default function TabCiclos({ datos, onCambio, onError }) {
                     texto="Activar"
                     color="#10B981"
                     deshabilitado={procesando}
-                    onClick={() => ejecutar(() => activarCiclo(c.id, datos.ciclos), `${nombreCiclo(c)} es ahora el ciclo activo.`)}
+                    onClick={() => ejecutar(() => activarCiclo(c.id), `${nombreCiclo(c)} es ahora el ciclo activo.`)}
                   />
                 )}
                 {c.activo && (
                   <BotonIcono
                     icono={StopCircle}
                     etiqueta="Finalizar ciclo"
-                    color="#EF4444"
+                    color="#F25555"
                     deshabilitado={procesando}
                     onClick={() => ejecutar(() => actualizar('ciclos', c.id, { activo: false }), `${nombreCiclo(c)} finalizado.`)}
                   />
                 )}
-                <BotonIcono icono={Trash2} etiqueta="Eliminar" color="#EF4444" onClick={() => setAEliminar(c)} />
+                <BotonIcono icono={Trash2} etiqueta="Eliminar" color="#F25555" onClick={() => setAEliminar(c)} />
               </div>
             </div>
           );

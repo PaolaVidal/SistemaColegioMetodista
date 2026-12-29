@@ -12,7 +12,7 @@ import SectionTitle from '../../components/ui/SectionTitle';
 import { obtenerAnunciosRecientes } from '../../services/portalDocente';
 import { diaDeHoy, estadoTarea, promedioAsignatura } from '../../services/portalEstudiante';
 import {
-  dinero, fechaCorta, fechaLarga, nombreCompleto,
+  dinero, fechaCorta, fechaDeInstante, fechaLarga, nombreCompleto,
 } from '../../utils/formato';
 import {
   NOTA_MINIMA, colorNota, formatoNota, nivelNota, nombrePeriodo, promedio,
@@ -172,7 +172,7 @@ export default function DashboardEstudiante() {
                     return (
                       <div
                         key={h.id}
-                        className={`rounded-lg border-l-2 bg-base px-3 py-2 ${terminada ? 'opacity-50' : ''}`}
+                        className={`rounded-lg border-l-2 bg-base px-3 py-2 ${terminada ? 'opacity-75' : ''}`}
                         style={{ borderColor: h.clase.color }}
                       >
                         <div className="flex items-center justify-between">
@@ -285,11 +285,11 @@ export default function DashboardEstudiante() {
             <button
               type="button"
               onClick={() => navegar(`${base}/demeritos`)}
-              className="flex items-center gap-1.5 text-left text-[11px] text-[#EF4444] hover:underline"
+              className="flex items-center gap-1.5 text-left text-[11px] text-[#F25555] hover:underline"
             >
               <ShieldAlert size={12} />
               {`${esEncargado ? 'Su hijo tiene' : 'Tiene'} ${demeritosVigentes.length} demérito(s) vigente(s). `
-                + `Último: ${fechaCorta(demeritosVigentes[0].fecha)}.`}
+                + `Último: ${fechaDeInstante(demeritosVigentes[0].fecha)}.`}
             </button>
           )}
           {asistencia !== null && asistencia < 85 && (

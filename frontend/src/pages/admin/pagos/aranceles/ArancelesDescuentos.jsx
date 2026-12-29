@@ -261,7 +261,7 @@ export default function ArancelesDescuentos({ vista, onCambio, onVerPagos }) {
                                 onClick={() => { setAviso(''); setError(''); setCambiando(a); }}
                               />
                               {puedeEliminar && (
-                                <BotonIcono icono={Trash2} etiqueta={`Eliminar ${a.nombre_concepto}`} color="#EF4444" onClick={() => pedirEliminarArancel(a)} />
+                                <BotonIcono icono={Trash2} etiqueta={`Eliminar ${a.nombre_concepto}`} color="#F25555" onClick={() => pedirEliminarArancel(a)} />
                               )}
                             </>
                           )}
@@ -296,7 +296,7 @@ export default function ArancelesDescuentos({ vista, onCambio, onVerPagos }) {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-0.5">
                           <BotonIcono icono={Pencil} etiqueta="Editar descuento" color="#F59E0B" onClick={() => { setAviso(''); setModal({ tipo: 'descuento', registro: d }); }} />
-                          <BotonIcono icono={Trash2} etiqueta="Eliminar descuento" color="#EF4444" onClick={() => setEliminando({ tipo: 'descuento', registro: d })} />
+                          <BotonIcono icono={Trash2} etiqueta="Eliminar descuento" color="#F25555" onClick={() => setEliminando({ tipo: 'descuento', registro: d })} />
                         </div>
                       </td>
                     </tr>

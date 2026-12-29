@@ -14,7 +14,7 @@ export function iconoArchivo(nombre) {
   if (['xls', 'xlsx', 'ods'].includes(ext)) return { icono: FileSpreadsheet, color: '#10B981' };
   if (['ppt', 'pptx', 'odp'].includes(ext)) return { icono: Presentation, color: '#F59E0B' };
   if (['jpg', 'jpeg', 'png'].includes(ext)) return { icono: FileImage, color: '#60A5FA' };
-  if (ext === 'pdf') return { icono: FileText, color: '#EF4444' };
+  if (ext === 'pdf') return { icono: FileText, color: '#F25555' };
   if (['doc', 'docx', 'odt', 'rtf', 'txt'].includes(ext)) return { icono: FileText, color: '#A78BFA' };
   return { icono: File, color: '#9CA3AF' };
 }

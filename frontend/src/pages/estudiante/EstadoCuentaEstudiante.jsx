@@ -64,7 +64,7 @@ export default function EstadoCuentaEstudiante() {
   };
   if (vencido > 0) {
     situacion = {
-      texto: 'Con saldo vencido', detalle: `Tiene ${dinero(vencido)} vencido.`, color: '#EF4444', icono: AlertTriangle,
+      texto: 'Con saldo vencido', detalle: `Tiene ${dinero(vencido)} vencido.`, color: '#F25555', icono: AlertTriangle,
     };
   } else if (saldo > 0) {
     situacion = {
@@ -86,7 +86,7 @@ export default function EstadoCuentaEstudiante() {
         <StatCard icono={Receipt} etiqueta="Total facturado" valor={dinero(facturado)} color="#c2416b" />
         <StatCard icono={CheckCircle} etiqueta="Total pagado" valor={dinero(pagado)} color="#10B981" />
         <StatCard icono={Wallet} etiqueta="Saldo pendiente" valor={dinero(saldo)} color="#F59E0B" />
-        <StatCard icono={AlertTriangle} etiqueta="Saldo vencido" valor={dinero(vencido)} color="#EF4444" />
+        <StatCard icono={AlertTriangle} etiqueta="Saldo vencido" valor={dinero(vencido)} color="#F25555" />
       </div>
 
       {cuentas.length === 0 ? (
@@ -118,7 +118,7 @@ export default function EstadoCuentaEstudiante() {
                       >
                         <td className="px-4 py-3">
                           <span className="flex items-center gap-2 text-white"><Icono size={13} className="text-brand-soft" />{c.concepto}</span>
-                          {Number(c.monto_mora) > 0 && <span className="text-[10px] text-[#EF4444]">{`Incluye mora de ${dinero(c.monto_mora)}`}</span>}
+                          {Number(c.monto_mora) > 0 && <span className="text-[10px] text-[#F25555]">{`Incluye mora de ${dinero(c.monto_mora)}`}</span>}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-gray-400">{fechaCorta(c.fecha_vencimiento)}</td>
                         <td className="px-4 py-3 text-gray-300">{dinero(c.total)}</td>

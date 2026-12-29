@@ -36,7 +36,7 @@ function BotonLibreta({ estudiante, idCiclo }) {
       >
         <FileDown size={12} />{descargando ? 'Generando...' : 'Libreta (Word)'}
       </button>
-      {error && <p className="text-[10px] text-[#EF4444]">{error}</p>}
+      {error && <p className="text-[10px] text-[#F25555]">{error}</p>}
     </div>
   );
 }

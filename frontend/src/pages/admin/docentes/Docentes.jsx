@@ -35,7 +35,7 @@ function ItemDocente({ docente, seleccionado, onSeleccionar }) {
         >
           {iniciales(docente.nombres, docente.apellidos)}
           {!docente.activo && (
-            <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card bg-[#EF4444]" />
+            <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card bg-[#F25555]" />
           )}
         </div>
         <div className="min-w-0 flex-1">

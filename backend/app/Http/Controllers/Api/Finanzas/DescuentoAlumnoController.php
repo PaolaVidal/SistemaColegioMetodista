@@ -69,7 +69,20 @@ class DescuentoAlumnoController extends CrudController
     private function completarMontos(Request $request, ?object $actual): void
     {
         $idArancel = $request->input('id_arancel', $actual?->id_arancel);
-        $estandar = (float) DB::table('aranceles_base')->where('id', $idArancel)->value('monto_estandar');
+        // Lo que no sea un número lo rechaza la validación general con su mensaje.
+        foreach ([$idArancel, $request->input('monto_fijo_ajustado', 0), $request->input('porcentaje_descuento', 0)] as $valor) {
+            if ($valor !== null && ! is_numeric($valor)) {
+                return;
+            }
+        }
+        if (filter_var($idArancel, FILTER_VALIDATE_INT) === false) {
+            return;
+        }
+        $estandar = DB::table('aranceles_base')->where('id', $idArancel)->value('monto_estandar');
+        if ($estandar === null) {
+            throw ValidationException::withMessages(['id_arancel' => 'El arancel elegido no existe.']);
+        }
+        $estandar = (float) $estandar;
         if ($estandar <= 0) {
             return;
         }

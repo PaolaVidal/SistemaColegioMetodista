@@ -10,7 +10,7 @@ import Pill from '../../../components/ui/Pill';
 import { mensajeError } from '../../../services/api';
 import { actualizarMatricula } from '../../../services/matriculas';
 import {
-  fechaCorta, iniciales, nombreCiclo, nombreCompleto,
+  fechaDeInstante, iniciales, nombreCiclo, nombreCompleto,
 } from '../../../utils/formato';
 import { ESTADOS_MATRICULA, codigoMatricula } from './estados';
 
@@ -58,7 +58,7 @@ export default function MatriculaModal({
       { icono: Calendar, etiqueta: 'Ciclo', valor: nombreCiclo(matricula.ciclo) },
       { icono: GraduationCap, etiqueta: 'Grado', valor: matricula.grado },
       { icono: Layers, etiqueta: 'Sección', valor: `Sección ${matricula.seccion}` },
-      { icono: Calendar, etiqueta: 'Fecha de matrícula', valor: fechaCorta(matricula.fecha_matricula) },
+      { icono: Calendar, etiqueta: 'Fecha de matrícula', valor: fechaDeInstante(matricula.fecha_matricula) },
     ];
     return (
       <Modal

@@ -1,13 +1,8 @@
+import { fechaIso } from '../utils/formato';
 import { cargarFinanzas, diasVencido, porCobrar } from './pagos';
 import { obtenerRecientes } from './recursos';
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-
-function hoyIso() {
-  const fecha = new Date();
-  fecha.setMinutes(fecha.getMinutes() - fecha.getTimezoneOffset());
-  return fecha.toISOString().slice(0, 10);
-}
 
 function sumar(lista, campo) {
   return Math.round(lista.reduce((s, x) => s + Number(x[campo] || 0), 0) * 100) / 100;
@@ -17,9 +12,9 @@ function sumar(lista, campo) {
 export default async function obtenerResumenSecretaria() {
   const [finanzas, anuncios] = await Promise.all([cargarFinanzas(), obtenerRecientes('anuncios', 6, {}, 'fecha_publicacion')]);
   const { cuentas, pagos } = finanzas;
-  const hoy = hoyIso();
+  const hoy = fechaIso(new Date());
   const mes = hoy.slice(0, 7);
-  const enQuinceDias = new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10);
+  const enQuinceDias = fechaIso(new Date(Date.now() + 15 * 86400000));
 
   const pagosHoy = pagos.filter((p) => String(p.fecha_pago).slice(0, 10) === hoy);
   const pagosMes = pagos.filter((p) => String(p.fecha_pago).startsWith(mes));

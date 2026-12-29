@@ -10,13 +10,14 @@ import { estadoTarea } from '../../services/portalEstudiante';
 import {
   SelectorCicloEstudiante, SinMatricula, Vacio, usePortalEstudiante,
 } from './comunes';
+import { diasHasta } from '../../utils/formato';
 
 const PESTANAS = [
   {
     id: 'pendiente', etiqueta: 'Pendientes', color: '#F59E0B', icono: Clock,
   },
   {
-    id: 'vencida', etiqueta: 'Plazo vencido', color: '#EF4444', icono: AlertTriangle,
+    id: 'vencida', etiqueta: 'Plazo vencido', color: '#F25555', icono: AlertTriangle,
   },
   {
     id: 'finalizada', etiqueta: 'Finalizadas', color: '#A78BFA', icono: CheckCircle,
@@ -34,9 +35,9 @@ function fechaHora(fecha) {
 }
 
 function plazo(tarea, ahora) {
-  const dias = Math.ceil((tarea.entrega - ahora) / 86400000);
+  const dias = diasHasta(tarea.entrega, ahora);
   if (estadoTarea(tarea, ahora) !== 'pendiente') return null;
-  if (dias <= 0) return { texto: 'Vence hoy', color: '#EF4444' };
+  if (dias <= 0) return { texto: 'Vence hoy', color: '#F25555' };
   if (dias === 1) return { texto: 'Vence mañana', color: '#F59E0B' };
   return { texto: `Faltan ${dias} días`, color: dias <= 3 ? '#F59E0B' : '#10B981' };
 }
@@ -80,7 +81,7 @@ export default function TareasEstudiante() {
                   ${pestana === p.id ? 'bg-brand text-white' : 'text-gray-500 hover:text-gray-300'}`}
               >
                 <p.icono size={13} />{p.etiqueta}
-                <span className={`rounded-full px-1.5 text-[10px] ${pestana === p.id ? 'bg-white/20' : 'bg-line'}`}>{cantidad}</span>
+                <span className={`rounded-full px-1.5 text-[10px] ${pestana === p.id ? 'bg-black/25' : 'bg-line'}`}>{cantidad}</span>
               </button>
             );
           })}

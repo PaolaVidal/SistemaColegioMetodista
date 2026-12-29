@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Support\HoraEscolar;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 
@@ -12,7 +13,7 @@ class AnunciosYAccesoDocenteTest extends SeguridadTestCase
         $admin = $this->usuario();
         Sanctum::actingAs($admin);
         $crear = fn (string $titulo, ?string $destino) => $this->postJson('/api/anuncios', array_filter([
-            'autor_id' => $admin->id, 'titulo' => $titulo, 'contenido' => 'Texto', 'fecha_publicacion' => now()->subHour()->toDateTimeString(),
+            'autor_id' => $admin->id, 'titulo' => $titulo, 'contenido' => 'Texto', 'fecha_publicacion' => now(HoraEscolar::ZONA)->subHour()->toDateTimeString(),
             'destinatarios' => $destino,
         ]));
         $crear('General', null)->assertCreated()->assertJsonPath('destinatarios', 'todos');
@@ -62,9 +63,9 @@ class AnunciosYAccesoDocenteTest extends SeguridadTestCase
         $nuevo = fn (string $destino, string $fecha) => DB::table('anuncios')->insertGetId([
             'autor_id' => $admin->id, 'titulo' => 'A', 'contenido' => 'B', 'fecha_publicacion' => $fecha, 'destinatarios' => $destino,
         ]);
-        $paraDocentes = $nuevo('docente', now()->subHour());
-        $paraFamilias = $nuevo('estudiante,responsable', now()->subHour());
-        $programado = $nuevo('todos', now()->addDay());
+        $paraDocentes = $nuevo('docente', now(HoraEscolar::ZONA)->subHour());
+        $paraFamilias = $nuevo('estudiante,responsable', now(HoraEscolar::ZONA)->subHour());
+        $programado = $nuevo('todos', now(HoraEscolar::ZONA)->addDay());
         $docentes = [];
         foreach ([true, true, false] as $i => $activo) {
             $usuario = $this->usuario('Docente');
@@ -79,7 +80,7 @@ class AnunciosYAccesoDocenteTest extends SeguridadTestCase
         $this->postJson("/api/anuncios/{$paraDocentes}/enterado")->assertOk()->assertJsonStructure(['enterado_en']);
         $this->postJson("/api/anuncios/{$paraDocentes}/enterado")->assertOk();
         $this->postJson("/api/anuncios/{$paraFamilias}/enterado")->assertNotFound();
-        $this->postJson("/api/anuncios/{$programado}/enterado")->assertUnprocessable();
+        $this->postJson("/api/anuncios/{$programado}/enterado")->assertNotFound();
         $this->getJson('/api/anuncios/mis-enterados')->assertOk()->assertJsonCount(1);
         $this->getJson("/api/anuncios/{$paraDocentes}/enterados")->assertForbidden();
         $this->assertSame(1, DB::table('anuncio_enterados')->where('id_anuncio', $paraDocentes)->count());

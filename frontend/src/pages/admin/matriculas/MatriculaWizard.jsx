@@ -285,7 +285,7 @@ export default function MatriculaWizard({
                       <GraduationCap size={16} className={idGrado === id ? 'text-brand-soft' : 'text-gray-500'} />
                       <div>
                         <p className="font-display text-sm font-semibold text-white">{nombre}</p>
-                        <p className={`text-[11px] ${libres > 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>
+                        <p className={`text-[11px] ${libres > 0 ? 'text-[#10B981]' : 'text-[#F25555]'}`}>
                           {libres > 0 ? `${libres} cupos disponibles` : 'Sin cupos'}
                         </p>
                       </div>

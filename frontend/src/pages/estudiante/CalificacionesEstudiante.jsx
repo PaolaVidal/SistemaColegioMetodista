@@ -83,7 +83,7 @@ export default function CalificacionesEstudiante() {
         <StatCard icono={TrendingUp} etiqueta="Promedio general" valor={formatoNota(general)} color={colorNota(general)} />
         <StatCard icono={Award} etiqueta={mejor ? `Mejor: ${mejor.asignatura}` : 'Mejor asignatura'} valor={formatoNota(mejor?.promedio)} color="#A78BFA" />
         <StatCard icono={CheckCircle} etiqueta="Asignaturas aprobadas" valor={`${conNota.filter((f) => f.promedio >= NOTA_MINIMA).length} / ${clases.length}`} color="#10B981" />
-        <StatCard icono={AlertTriangle} etiqueta="En riesgo" valor={conNota.filter((f) => f.promedio < NOTA_MINIMA).length} color="#EF4444" />
+        <StatCard icono={AlertTriangle} etiqueta="En riesgo" valor={conNota.filter((f) => f.promedio < NOTA_MINIMA).length} color="#F25555" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">

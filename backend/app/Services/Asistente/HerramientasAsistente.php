@@ -4,6 +4,7 @@ namespace App\Services\Asistente;
 
 use App\Models\Usuario;
 use App\Policies\Api\ResourcePolicy;
+use App\Support\HoraEscolar;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
@@ -412,7 +413,7 @@ class HerramientasAsistente
         $this->filtrarTexto($q, $a['asignatura'] ?? '', 'a.nombre');
         $vencidas = filter_var($a['incluir_vencidas'] ?? false, FILTER_VALIDATE_BOOLEAN);
         if (! $vencidas) {
-            $q->where('tareas.fecha_entrega', '>=', now());
+            $q->where('tareas.fecha_entrega', '>=', HoraEscolar::ahora());
         }
 
         return $this->tabla($vencidas ? 'Tareas' : 'Tareas por entregar', ['Tarea', 'Asignatura', 'Grado', 'Sección', 'Entrega', 'Estado'], $q,
@@ -434,7 +435,7 @@ class HerramientasAsistente
         $this->filtrarPersona($q, $a['estudiante'] ?? '', ['est.nombres', 'est.apellidos'], 'est.codigo_nie');
         $soloVencidas = filter_var($a['solo_vencidas'] ?? false, FILTER_VALIDATE_BOOLEAN);
         if ($soloVencidas) {
-            $q->whereDate('cuentas_por_cobrar.fecha_vencimiento', '<', today());
+            $q->where('cuentas_por_cobrar.fecha_vencimiento', '<', HoraEscolar::hoy());
         }
         $totales = (clone $q)->selectRaw('count(*) as cuentas, coalesce(sum(cuentas_por_cobrar.saldo_pendiente), 0) as saldo, count(distinct est.id) as estudiantes')->first();
 
@@ -442,7 +443,7 @@ class HerramientasAsistente
             [DB::raw("est.apellidos || ', ' || est.nombres as estudiante"), 'cuentas_por_cobrar.concepto', 'cuentas_por_cobrar.saldo_pendiente',
                 'cuentas_por_cobrar.fecha_vencimiento'],
             fn ($r) => [$r->estudiante, $r->concepto, $this->dinero($r->saldo_pendiente), Carbon::parse($r->fecha_vencimiento)->format('d/m/Y'),
-                Carbon::parse($r->fecha_vencimiento)->isBefore(today()) ? 'Vencida' : 'Pendiente'],
+                $r->fecha_vencimiento < HoraEscolar::hoy() ? 'Vencida' : 'Pendiente'],
             ['cuentas_por_cobrar.fecha_vencimiento', 'est.apellidos'],
             nota: "Hay {$totales->cuentas} ".($soloVencidas ? 'cuentas vencidas' : 'cuentas pendientes')." de {$totales->estudiantes} estudiantes, "
                 ."con un saldo total de {$this->dinero($totales->saldo)}.");
@@ -450,12 +451,12 @@ class HerramientasAsistente
 
     private function resumenPagos(Usuario $u, array $a): array
     {
-        $desde = $this->fecha($a['desde'] ?? null) ?? today()->startOfMonth();
-        $hasta = $this->fecha($a['hasta'] ?? null) ?? today();
+        $desde = $this->fecha($a['desde'] ?? null) ?? Carbon::parse(HoraEscolar::hoy())->startOfMonth();
+        $hasta = $this->fecha($a['hasta'] ?? null) ?? Carbon::parse(HoraEscolar::hoy());
         $pagos = $this->politica->consulta($u, 'pagos')->whereBetween('pagos.fecha_pago', [$desde->toDateString(), $hasta->toDateString()])
             ->selectRaw('count(*) as cantidad, coalesce(sum(pagos.monto_pago), 0) as total')->first();
         $pendiente = $this->politica->consulta($u, 'cuentas_por_cobrar')->where('cuentas_por_cobrar.estado', '<>', 'pagado')
-            ->selectRaw('coalesce(sum(saldo_pendiente), 0) as saldo, coalesce(sum(case when fecha_vencimiento < current_date then saldo_pendiente else 0 end), 0) as vencido')
+            ->selectRaw('coalesce(sum(saldo_pendiente), 0) as saldo, coalesce(sum(case when fecha_vencimiento < ? then saldo_pendiente else 0 end), 0) as vencido', [HoraEscolar::hoy()])
             ->first();
 
         $nota = "Del {$desde->format('d/m/Y')} al {$hasta->format('d/m/Y')} se registraron {$pagos->cantidad} pagos por "

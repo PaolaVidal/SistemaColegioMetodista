@@ -9,6 +9,7 @@ import { mensajeError } from '../../services/api';
 import { marcarEnterado, obtenerMisEnterados } from '../../services/comunicados';
 import { obtenerTodos } from '../../services/recursos';
 import useAuthStore from '../../store/authStore';
+import { fechaHoraDeInstante } from '../../utils/formato';
 
 const DIAS_NUEVO = 7;
 
@@ -22,12 +23,6 @@ function esNuevo(anuncio) {
   return Date.now() - new Date(anuncio.fecha_publicacion).getTime() < DIAS_NUEVO * 86400000;
 }
 
-function fechaEnterado(valor) {
-  return new Date(valor).toLocaleString('es-SV', {
-    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
-  });
-}
-
 // Botón para que el docente confirme que leyó el anuncio; una vez marcado queda la fecha.
 function Enterado({ anuncio, enteradoEn, onMarcado }) {
   const [enviando, setEnviando] = useState(false);
@@ -35,7 +30,7 @@ function Enterado({ anuncio, enteradoEn, onMarcado }) {
   if (enteradoEn) {
     return (
       <p className="mt-4 flex items-center gap-1.5 text-[11px] font-semibold text-[#10B981]">
-        <CheckCircle2 size={13} />{`Enterado el ${fechaEnterado(enteradoEn)}`}
+        <CheckCircle2 size={13} />{`Enterado el ${fechaHoraDeInstante(enteradoEn)}`}
       </p>
     );
   }

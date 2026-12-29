@@ -12,8 +12,8 @@ export default function AvisoConflicto({ conflicto, pista, onVer }) {
         <button
           type="button"
           onClick={onVer}
-          className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-[#EF444460] px-2 py-1 font-semibold
-            text-[#FCA5A5] transition-colors hover:bg-[#EF444420]"
+          className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-[#F2555560] px-2 py-1 font-semibold
+            text-[#FCA5A5] transition-colors hover:bg-[#F2555520]"
         >
           <CalendarSearch size={12} />
           {previa.tipo === 'docente'

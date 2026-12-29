@@ -171,7 +171,7 @@ export default function GradoACargo() {
           icono={AlertTriangle}
           etiqueta="Con asignaturas en riesgo"
           valor={delFiltro.filter((e) => e.reprobadas > 0).length}
-          color="#EF4444"
+          color="#F25555"
         />
       </div>
 
@@ -189,7 +189,7 @@ export default function GradoACargo() {
           aria-pressed={soloRiesgo}
           onClick={() => setSoloRiesgo(!soloRiesgo)}
           className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 font-display text-xs font-medium transition-all
-            ${soloRiesgo ? 'border-[#EF4444] bg-[#EF444415] text-[#EF4444]' : 'border-line bg-base text-gray-500'}`}
+            ${soloRiesgo ? 'border-[#F25555] bg-[#F2555515] text-[#F25555]' : 'border-line bg-base text-gray-500'}`}
         >
           <AlertTriangle size={12} />En riesgo
         </button>
@@ -229,7 +229,7 @@ export default function GradoACargo() {
                       <span className="font-semibold" style={{ color: colorNota(a.promedio) }}>{formatoNota(a.promedio)}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-2.5" style={{ color: a.enRiesgo ? '#EF4444' : '#6b7280' }}>{a.enRiesgo}</td>
+                  <td className="px-4 py-2.5" style={{ color: a.enRiesgo ? '#F25555' : '#949bab' }}>{a.enRiesgo}</td>
                   <td className="px-4 py-2.5 font-semibold" style={{ color: colorPorcentaje(a.asistencia) }}>
                     {a.asistencia === null ? '—' : `${a.asistencia}%`}
                   </td>

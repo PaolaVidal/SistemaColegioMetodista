@@ -117,7 +117,7 @@ export default function FechasEntregas({
         const actual = entregaDeFecha(entregas, hoy);
         return (
           <div key={nivel.id} className="flex flex-wrap items-center gap-3 py-4">
-            <div className="flex w-52 items-center gap-2">
+            <div className="flex w-full items-center gap-2 sm:w-52">
               <CalendarRange size={15} className="flex-shrink-0 text-brand-soft" />
               <div>
                 <p className="font-display text-xs font-semibold text-white">{`${nivel.nombre} · ${entregas.length} entrega(s)`}</p>
@@ -126,7 +126,7 @@ export default function FechasEntregas({
                 </p>
               </div>
             </div>
-            <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+            <div className="flex w-full min-w-0 flex-wrap gap-2 sm:w-auto sm:flex-1">
               {entregas.map((e) => (
                 <span
                   key={e.entrega}

@@ -22,13 +22,13 @@ import {
   cambiarEstadoDemerito, eliminarDemerito, guardarDemerito, obtenerDemeritos, obtenerEstudiantesDemeritos,
 } from '../../../services/demeritos';
 import useAuthStore from '../../../store/authStore';
-import { fechaCorta, nombreCompleto } from '../../../utils/formato';
+import { fechaDeInstante, nombreCompleto } from '../../../utils/formato';
 import { Avatar, GradoSeccion, useCarga } from '../../docente/comunes';
 
 const POR_PAGINA = 25;
 const MAXIMO_MOTIVO = 1000;
 const ESTADOS = {
-  vigente: { etiqueta: 'Vigente', color: '#EF4444', icono: ShieldAlert },
+  vigente: { etiqueta: 'Vigente', color: '#F25555', icono: ShieldAlert },
   anulado: { etiqueta: 'Anulado', color: '#9CA3AF', icono: Ban },
 };
 
@@ -202,7 +202,7 @@ export default function Demeritos() {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <StatCard icono={ShieldAlert} etiqueta="Deméritos vigentes" valor={vigentes.length} color="#EF4444" />
+        <StatCard icono={ShieldAlert} etiqueta="Deméritos vigentes" valor={vigentes.length} color="#F25555" />
         <StatCard icono={UserX} etiqueta="Estudiantes con deméritos" valor={new Set(vigentes.map((d) => d.id_estudiante)).size} color="#F59E0B" />
         <StatCard icono={Ban} etiqueta="Anulados" valor={datos.demeritos.length - vigentes.length} color="#9CA3AF" />
         <StatCard
@@ -277,7 +277,7 @@ export default function Demeritos() {
                       <p className="text-gray-300">{d.puede_editar && esDocente ? 'Usted' : d.registrado_por_nombre}</p>
                       {d.rol_registro && <p className="text-[10px] text-gray-600">{d.rol_registro}</p>}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-gray-400">{fechaCorta(d.created_at)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-gray-400">{fechaDeInstante(d.created_at)}</td>
                     <td className="px-4 py-3"><Pill color={info.color} icono={info.icono}>{info.etiqueta}</Pill></td>
                     <td className="px-4 py-3">
                       {d.puede_editar ? (
@@ -289,7 +289,7 @@ export default function Demeritos() {
                             onClick={() => cambiarEstado(d)}
                           />
                           <BotonIcono icono={Pencil} etiqueta="Editar" color="#e58fa8" onClick={() => setModal(d)} />
-                          <BotonIcono icono={Trash2} etiqueta="Eliminar" color="#EF4444" onClick={() => setEliminando(d)} />
+                          <BotonIcono icono={Trash2} etiqueta="Eliminar" color="#F25555" onClick={() => setEliminando(d)} />
                         </div>
                       ) : (
                         <span className="flex justify-end text-gray-600" title="Registrado por otro usuario: solo puede consultarlo">

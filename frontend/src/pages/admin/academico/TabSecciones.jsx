@@ -159,7 +159,7 @@ export default function TabSecciones({
                 </div>
                 <div className="flex items-center gap-1">
                   <BotonIcono icono={Pencil} etiqueta="Editar" color="#F59E0B" tamano={13} onClick={() => setModal({ seccion: s })} />
-                  <BotonIcono icono={Trash2} etiqueta="Eliminar" color="#EF4444" tamano={13} onClick={() => setAEliminar(s)} />
+                  <BotonIcono icono={Trash2} etiqueta="Eliminar" color="#F25555" tamano={13} onClick={() => setAEliminar(s)} />
                 </div>
               </div>
 

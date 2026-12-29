@@ -11,8 +11,8 @@ function tituloEntrega(e) {
 
 function estadoPendiente(entrega, actual) {
   if (entrega === actual) return { texto: 'Pendiente', color: '#F59E0B' };
-  if (entrega < actual) return { texto: 'No entregada', color: '#EF4444' };
-  return { texto: 'Aún no corresponde', color: '#6b7280' };
+  if (entrega < actual) return { texto: 'No entregada', color: '#F25555' };
+  return { texto: 'Aún no corresponde', color: '#949bab' };
 }
 
 function TablaNivel({ nivel }) {

@@ -15,7 +15,7 @@ import SelectFiltro from '../../../components/ui/SelectFiltro';
 import useOrden from '../../../hooks/useOrden';
 import { mensajeError } from '../../../services/api';
 import { cargarFinanzas, comprometido, porCobrar as seCobra } from '../../../services/pagos';
-import { dinero, nombreCompleto } from '../../../utils/formato';
+import { dinero, nombreCompleto, fechaIso } from '../../../utils/formato';
 import ArancelesDescuentos from './aranceles/ArancelesDescuentos';
 import EliminarPagoModal from './EliminarPagoModal';
 import EstadoCuentaDrawer from './EstadoCuentaDrawer';
@@ -147,7 +147,7 @@ export default function Pagos() {
   if (error && !datos) return <Alerta>{error}</Alerta>;
   if (!datos) return <Cargando texto="Cargando información financiera..." />;
 
-  const mesActual = new Date().toISOString().slice(0, 7);
+  const mesActual = fechaIso(new Date()).slice(0, 7);
   const totalRecaudado = datos.pagos.reduce((s, p) => s + Number(p.monto_pago), 0);
   const porCobrar = datos.cuentas.filter((c) => c.estado === 'pendiente');
   const vencidas = datos.cuentas.filter((c) => c.estado === 'vencido');
@@ -216,7 +216,7 @@ export default function Pagos() {
           etiqueta="Monto vencido"
           valor={dinero(vencidas.reduce((s, c) => s + c.saldo, 0))}
           detalle={`${vencidas.length} cuentas vencidas`}
-          color="#EF4444"
+          color="#F25555"
         />
         <Kpi
           icono={TrendingUp}
@@ -245,7 +245,7 @@ export default function Pagos() {
             {p.id === 'pendientes' && pendientes.length > 0 && (
               <span
                 className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold
-                  ${pestana === p.id ? 'bg-white/25 text-white' : 'bg-[#EF444420] text-[#EF4444]'}`}
+                  ${pestana === p.id ? 'bg-white/25 text-white' : 'bg-[#F2555520] text-[#F25555]'}`}
               >
                 {pendientes.length}
               </span>
@@ -268,7 +268,7 @@ export default function Pagos() {
             etiqueta="Monto vencido"
             valor={dinero(pendientes.filter((c) => c.estado === 'vencido').reduce((s, c) => s + c.saldo, 0))}
             detalle={`${pendientes.filter((c) => c.estado === 'vencido').length} cuentas`}
-            color="#EF4444"
+            color="#F25555"
           />
           <Kpi
             icono={Users}

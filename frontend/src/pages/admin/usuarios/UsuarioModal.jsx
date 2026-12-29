@@ -11,7 +11,7 @@ import Pill from '../../../components/ui/Pill';
 import { mensajeError } from '../../../services/api';
 import { generarContrasena, sugerirNombreUsuario } from '../../../services/cuentas';
 import { guardarUsuario, tipoPersona } from '../../../services/usuarios';
-import { fechaCorta, nombreCompleto } from '../../../utils/formato';
+import { fechaDeInstante, nombreCompleto } from '../../../utils/formato';
 import estiloRol from './roles';
 
 const NOMBRES_PERSONA = { docente: 'docente', estudiante: 'estudiante', responsable: 'responsable' };
@@ -38,8 +38,8 @@ function Detalle({ usuario }) {
     ['Correo electrónico', usuario.correo || 'Sin correo'],
     ['Persona vinculada', usuario.persona ? `${nombreCompleto(usuario.persona)} (${usuario.persona.tipo})` : 'Sin vínculo'],
     ['Teléfono', usuario.persona?.telefono || '—'],
-    ['Último acceso', usuario.ultimo_login ? fechaCorta(usuario.ultimo_login) : 'Nunca ha iniciado sesión'],
-    ['Fecha de registro', fechaCorta(usuario.created_at)],
+    ['Último acceso', usuario.ultimo_login ? fechaDeInstante(usuario.ultimo_login) : 'Nunca ha iniciado sesión'],
+    ['Fecha de registro', fechaDeInstante(usuario.created_at)],
   ];
   return (
     <div className="space-y-4">

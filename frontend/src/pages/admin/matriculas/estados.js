@@ -3,7 +3,7 @@ import { Check, CheckCircle, XCircle } from 'lucide-react';
 export const ESTADOS_MATRICULA = {
   Activa: { color: '#10B981', icono: CheckCircle },
   Finalizada: { color: '#9CA3AF', icono: Check },
-  Anulada: { color: '#EF4444', icono: XCircle },
+  Anulada: { color: '#F25555', icono: XCircle },
 };
 
 export function codigoMatricula(matricula) {
@@ -14,7 +14,7 @@ export function codigoMatricula(matricula) {
 export function colorOcupacion(ocupados, capacidad) {
   if (!capacidad) return '#10B981';
   const porcentaje = (ocupados / capacidad) * 100;
-  if (porcentaje >= 95) return '#EF4444';
+  if (porcentaje >= 95) return '#F25555';
   if (porcentaje >= 80) return '#F59E0B';
   return '#10B981';
 }

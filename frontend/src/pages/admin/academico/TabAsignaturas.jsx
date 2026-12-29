@@ -230,7 +230,7 @@ export default function TabAsignaturas({
                     <div className="flex items-center gap-1">
                       <EnlaceAsignarDocente compacto idAsignatura={a.id} etiqueta={`Asignar ${a.nombre} a un docente`} />
                       <BotonIcono icono={Pencil} etiqueta={`Editar ${a.nombre}`} color="#F59E0B" onClick={() => setModal({ asignatura: a })} />
-                      <BotonIcono icono={Trash2} etiqueta={`Eliminar ${a.nombre}`} color="#EF4444" onClick={() => setAEliminar(a)} />
+                      <BotonIcono icono={Trash2} etiqueta={`Eliminar ${a.nombre}`} color="#F25555" onClick={() => setAEliminar(a)} />
                     </div>
                   </td>
                 </tr>

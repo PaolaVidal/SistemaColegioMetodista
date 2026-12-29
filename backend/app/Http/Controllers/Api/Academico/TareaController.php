@@ -3,11 +3,20 @@
 namespace App\Http\Controllers\Api\Academico;
 
 use App\Http\Controllers\Api\Support\CrudController;
+use App\Support\HoraEscolar;
+use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 class TareaController extends CrudController
 {
     protected string $tabla = 'tareas';
+
+    public function store(Request $request)
+    {
+        $request->merge(['fecha_publicacion' => $request->input('fecha_publicacion') ?? HoraEscolar::ahora()]);
+
+        return parent::store($request);
+    }
 
     protected function reglasAdicionales(): array
     {

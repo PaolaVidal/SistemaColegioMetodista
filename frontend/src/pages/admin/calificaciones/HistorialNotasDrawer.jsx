@@ -41,7 +41,7 @@ export default function HistorialNotasDrawer({
     >
       <div className="space-y-4 p-5">
         {enRiesgo.length > 0 && (
-          <div className="flex items-start gap-2 rounded-lg border border-[#EF444440] bg-[#EF444415] p-3 text-xs text-[#EF4444]">
+          <div className="flex items-start gap-2 rounded-lg border border-[#F2555540] bg-[#F2555515] p-3 text-xs text-[#F25555]">
             <AlertTriangle size={13} className="mt-0.5 flex-shrink-0" />
             <span>{`Bajo rendimiento en ${enRiesgo.length} asignatura(s) y período(s): promedio menor que ${NOTA_MINIMA}.`}</span>
           </div>

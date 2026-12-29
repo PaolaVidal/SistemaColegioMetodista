@@ -241,7 +241,7 @@ export default function EstudiantesDocente() {
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard icono={Users} etiqueta="Estudiantes" valor={filas.length} color="#c2416b" />
         <StatCard icono={Layers} etiqueta="Secciones" valor={secciones.length} color="#A78BFA" />
-        <StatCard icono={AlertTriangle} etiqueta="En riesgo académico" valor={filas.filter(enRiesgo).length} color="#EF4444" />
+        <StatCard icono={AlertTriangle} etiqueta="En riesgo académico" valor={filas.filter(enRiesgo).length} color="#F25555" />
         <StatCard
           icono={GraduationCap}
           etiqueta="Asistencia promedio"
@@ -261,7 +261,7 @@ export default function EstudiantesDocente() {
           aria-pressed={soloRiesgo}
           onClick={() => { setSoloRiesgo(!soloRiesgo); setPagina(1); }}
           className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 font-display text-xs font-medium transition-all
-            ${soloRiesgo ? 'border-[#EF4444] bg-[#EF444415] text-[#EF4444]' : 'border-line bg-base text-gray-500'}`}
+            ${soloRiesgo ? 'border-[#F25555] bg-[#F2555515] text-[#F25555]' : 'border-line bg-base text-gray-500'}`}
         >
           <AlertTriangle size={12} />En riesgo
         </button>

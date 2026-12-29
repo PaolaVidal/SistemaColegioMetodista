@@ -13,7 +13,7 @@ import { fechaCorta, fechaDeInstante } from '../../../utils/formato';
 const ESTADOS_ENVIO = {
   enviado: { etiqueta: 'Enviado', color: '#10B981', icono: CheckCircle },
   pendiente: { etiqueta: 'Pendiente', color: '#F59E0B', icono: Clock },
-  fallido: { etiqueta: 'Fallido', color: '#EF4444', icono: XCircle },
+  fallido: { etiqueta: 'Fallido', color: '#F25555', icono: XCircle },
 };
 
 const TIPOS = {
@@ -59,7 +59,7 @@ export default function NotificacionesTabla({ notificaciones }) {
         <StatCard icono={Mail} etiqueta="Notificaciones" valor={notificaciones.length} color="#c2416b" />
         <StatCard icono={CheckCircle} etiqueta="Enviadas" valor={contar('enviado')} color="#10B981" />
         <StatCard icono={Clock} etiqueta="Pendientes" valor={contar('pendiente')} color="#F59E0B" />
-        <StatCard icono={XCircle} etiqueta="Fallidas" valor={contar('fallido')} color="#EF4444" />
+        <StatCard icono={XCircle} etiqueta="Fallidas" valor={contar('fallido')} color="#F25555" />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

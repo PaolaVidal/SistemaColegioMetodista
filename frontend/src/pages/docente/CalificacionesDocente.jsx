@@ -168,7 +168,7 @@ function TarjetaEvaluacion({
             icono={Trash2}
             etiqueta={registradas ? 'No se puede eliminar: ya tiene notas' : `Eliminar ${evaluacion.nombre}`}
             texto="Eliminar"
-            color="#EF4444"
+            color="#F25555"
             deshabilitado={bloqueada || registradas > 0}
             onClick={onEliminar}
           />
@@ -221,7 +221,7 @@ function PanelRecuperacion({
                 icono={Trash2}
                 etiqueta={registradas ? 'No se puede eliminar: ya tiene notas' : `Eliminar ${recuperacion.nombre}`}
                 texto="Eliminar"
-                color="#EF4444"
+                color="#F25555"
                 deshabilitado={bloqueada || registradas > 0}
                 onClick={onEliminar}
               />
@@ -474,7 +474,7 @@ export default function CalificacionesDocente() {
                   ${p === periodo ? 'bg-brand-gradient text-white' : 'border border-line text-gray-400 hover:bg-line hover:text-white'}`}
               >
                 {nombrePeriodo(p)}
-                <span className="ml-1.5 opacity-70">{`${ocupado[p] || 0}%`}</span>
+                <span className="ml-1.5">{`${ocupado[p] || 0}%`}</span>
               </button>
             ))}
           </div>
@@ -482,7 +482,7 @@ export default function CalificacionesDocente() {
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <StatCard icono={TrendingUp} etiqueta="Promedio del período" valor={formatoNota(promedioClase)} color={colorNota(promedioClase)} />
             <StatCard icono={CheckCircle} etiqueta="Aprobados" valor={conPromedio.filter((f) => f.promedio >= NOTA_MINIMA).length} color="#10B981" />
-            <StatCard icono={AlertTriangle} etiqueta="En riesgo" valor={conPromedio.filter((f) => f.promedio < NOTA_MINIMA).length} color="#EF4444" />
+            <StatCard icono={AlertTriangle} etiqueta="En riesgo" valor={conPromedio.filter((f) => f.promedio < NOTA_MINIMA).length} color="#F25555" />
             <StatCard icono={ClipboardList} etiqueta="Evaluaciones" valor={delPeriodo.length} color="#A78BFA" />
           </div>
 
@@ -663,7 +663,7 @@ export default function CalificacionesDocente() {
                                         ...borrador, [alumno.id_matricula]: ev.target.value,
                                       })}
                                       className="input-field w-20 text-center font-semibold"
-                                      style={{ color: valor === '' ? undefined : colorNota(valor), borderColor: fuera ? '#EF4444' : undefined }}
+                                      style={{ color: valor === '' ? undefined : colorNota(valor), borderColor: fuera ? '#F25555' : undefined }}
                                     />
                                   </td>
                                 );

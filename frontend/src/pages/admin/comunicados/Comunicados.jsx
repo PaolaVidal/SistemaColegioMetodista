@@ -97,7 +97,7 @@ export default function Comunicados() {
   if (modo === 'crear' || (modo === 'editar' && seleccionado)) {
     panel = (
       <FormularioAnuncio
-        key={`${modo}-${seleccionado?.id}`}
+        key={modo === 'editar' ? seleccionado.id : 'crear'}
         anuncio={modo === 'editar' ? seleccionado : plantilla}
         idAutor={usuario?.id}
         onGuardado={alGuardar}

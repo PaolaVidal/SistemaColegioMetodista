@@ -54,7 +54,7 @@ export default function SelectorEstudiantes({ estudiantes, seleccionados, onChan
           <BotonIcono
             icono={X}
             etiqueta={`Quitar a ${nombreCompleto(s)}`}
-            color="#EF4444"
+            color="#F25555"
             onClick={() => onChange(seleccionados.filter((x) => x.id !== s.id))}
           />
         </div>

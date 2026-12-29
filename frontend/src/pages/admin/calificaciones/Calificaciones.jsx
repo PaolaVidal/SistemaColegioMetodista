@@ -186,7 +186,7 @@ export default function Calificaciones() {
               <CartesianGrid strokeDasharray="3 3" stroke="#3d262d" horizontal={false} />
               <XAxis type="number" domain={[0, 10]} tick={EJE} axisLine={false} tickLine={false} />
               <YAxis type="category" dataKey="nombre" tick={{ ...EJE, fill: '#c4b5b9' }} axisLine={false} tickLine={false} width={110} />
-              <ReferenceLine x={NOTA_MINIMA} stroke="#EF4444" strokeDasharray="3 2" />
+              <ReferenceLine x={NOTA_MINIMA} stroke="#F25555" strokeDasharray="3 2" />
               <Tooltip content={<TooltipNota />} cursor={{ fill: '#3d262d80' }} />
               <Bar dataKey="promedio" radius={[0, 4, 4, 0]}>
                 {graficos.asignaturas.map((d) => <Cell key={d.nombre} fill={colorNota(d.promedio)} />)}
@@ -202,7 +202,7 @@ export default function Calificaciones() {
               <CartesianGrid strokeDasharray="3 3" stroke="#3d262d" vertical={false} />
               <XAxis dataKey="nombre" tick={EJE} axisLine={false} tickLine={false} tickFormatter={(v) => String(v).slice(0, 3)} />
               <YAxis domain={[0, 10]} tick={EJE} axisLine={false} tickLine={false} width={24} />
-              <ReferenceLine y={NOTA_MINIMA} stroke="#EF4444" strokeDasharray="3 2" />
+              <ReferenceLine y={NOTA_MINIMA} stroke="#F25555" strokeDasharray="3 2" />
               <Tooltip content={<TooltipNota />} cursor={{ fill: '#3d262d80' }} />
               <Bar dataKey="promedio" radius={[4, 4, 0, 0]}>
                 {graficos.grados.map((d) => <Cell key={d.nombre} fill={colorNota(d.promedio)} />)}
@@ -214,10 +214,10 @@ export default function Calificaciones() {
         <div className="overflow-hidden rounded-xl border border-line bg-card">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <div className="flex items-center gap-2">
-              <AlertTriangle size={13} className="text-[#EF4444]" />
+              <AlertTriangle size={13} className="text-[#F25555]" />
               <p className="font-display text-xs font-semibold text-white">Bajo rendimiento</p>
             </div>
-            <span className="rounded-full bg-[#EF444420] px-2 py-0.5 text-xs font-semibold text-[#EF4444]">{bajoRendimiento.length}</span>
+            <span className="rounded-full bg-[#F2555520] px-2 py-0.5 text-xs font-semibold text-[#F25555]">{bajoRendimiento.length}</span>
           </div>
           <div className="max-h-52 divide-y divide-line overflow-y-auto">
             {bajoRendimiento.map((b) => (
@@ -227,14 +227,14 @@ export default function Calificaciones() {
                 onClick={() => setIdEstudianteDrawer(b.estudiante.id)}
                 className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-line/50"
               >
-                <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-[#EF444430]">
-                  <TrendingDown size={11} className="text-[#EF4444]" />
+                <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-[#F2555530]">
+                  <TrendingDown size={11} className="text-[#F25555]" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-display text-xs font-semibold text-white">{nombreCompleto(b.estudiante)}</p>
                   <p className="text-[10px] text-gray-500">{`${b.grado} — Sec. ${b.seccion} · ${b.materias} en riesgo`}</p>
                 </div>
-                <span className="font-display text-sm font-bold text-[#EF4444]">{formatoNota(b.minimo)}</span>
+                <span className="font-display text-sm font-bold text-[#F25555]">{formatoNota(b.minimo)}</span>
               </button>
             ))}
             {bajoRendimiento.length === 0 && <p className="px-4 py-6 text-center text-xs text-gray-600">Sin estudiantes en riesgo</p>}
@@ -277,7 +277,7 @@ export default function Calificaciones() {
             aria-pressed={filtros.bajoRendimiento}
             onClick={() => cambiarFiltro('bajoRendimiento', !filtros.bajoRendimiento)}
             className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 font-display text-xs font-medium transition-all
-              ${filtros.bajoRendimiento ? 'border-[#EF4444] bg-[#EF444415] text-[#EF4444]' : 'border-line bg-base text-gray-500'}`}
+              ${filtros.bajoRendimiento ? 'border-[#F25555] bg-[#F2555515] text-[#F25555]' : 'border-line bg-base text-gray-500'}`}
           >
             <AlertTriangle size={12} />Bajo rendimiento
           </button>
@@ -329,7 +329,7 @@ export default function Calificaciones() {
                           {idsBajo.has(r.estudiante?.id) && (
                             <span
                               title="Bajo rendimiento"
-                              className="absolute -top-0.5 -right-0.5 flex h-3 w-3 items-center justify-center rounded-full border border-card bg-[#EF4444]"
+                              className="absolute -top-0.5 -right-0.5 flex h-3 w-3 items-center justify-center rounded-full border border-card bg-[#F25555]"
                             >
                               <AlertTriangle size={7} className="text-white" />
                             </span>

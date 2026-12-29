@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { AlertCircle, CheckCircle } from 'lucide-react';
 
 const TIPOS = {
-  error: { icono: AlertCircle, color: '#EF4444' },
+  error: { icono: AlertCircle, color: '#F25555' },
   exito: { icono: CheckCircle, color: '#10B981' },
 };
 

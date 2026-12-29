@@ -21,7 +21,7 @@ const POR_PAGINA = 25;
 const ESTILO_ACCION = {
   Crear: { color: '#10B981', icono: PlusCircle },
   Actualizar: { color: '#F59E0B', icono: Edit3 },
-  Eliminar: { color: '#EF4444', icono: Trash2 },
+  Eliminar: { color: '#F25555', icono: Trash2 },
 };
 // Valores que escriben los triggers de auditoría en `origen`.
 const ORIGENES = {
@@ -95,7 +95,7 @@ function DetalleAuditoria({ registro, onClose }) {
               {cambios.map((c) => (
                 <tr key={c.campo} className="border-b border-line last:border-b-0">
                   <td className="px-4 py-2 text-gray-300">{nombreCampo(c.campo)}</td>
-                  <td className="px-4 py-2 text-[#EF4444]">{mostrarValor(c.campo, c.anterior)}</td>
+                  <td className="px-4 py-2 text-[#F25555]">{mostrarValor(c.campo, c.anterior)}</td>
                   <td className="px-4 py-2 text-[#10B981]">{mostrarValor(c.campo, c.nuevo)}</td>
                 </tr>
               ))}

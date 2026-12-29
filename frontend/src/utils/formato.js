@@ -14,16 +14,35 @@ export function fechaCorta(valor) {
   return `${dia} ${MESES[Number(mes) - 1]} ${anio}`;
 }
 
-// Fecha de un instante que la base guarda en UTC, según la hora de El Salvador.
+// Los instantes que registra el servidor (creado el, último acceso, enterado el…) se guardan en UTC y se
+// muestran en la hora de El Salvador. Las fechas que escribe una persona ya están en hora local: use fechaCorta.
+const ZONA = 'America/El_Salvador';
+
+function instante(valor) {
+  return new Date(`${String(valor).slice(0, 19).replace(' ', 'T')}Z`);
+}
+
 export function fechaDeInstante(valor) {
   if (!valor) return '—';
-  const instante = new Date(`${String(valor).slice(0, 19).replace(' ', 'T')}Z`);
-  return fechaCorta(instante.toLocaleDateString('en-CA', { timeZone: 'America/El_Salvador' }));
+  return fechaCorta(instante(valor).toLocaleDateString('en-CA', { timeZone: ZONA }));
+}
+
+export function fechaHoraDeInstante(valor, opciones = {}) {
+  if (!valor) return '—';
+  return instante(valor).toLocaleString('es-SV', {
+    timeZone: ZONA, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', ...opciones,
+  });
 }
 
 // Fecha local en formato AAAA-MM-DD.
 export function fechaIso(fecha) {
   return [fecha.getFullYear(), String(fecha.getMonth() + 1).padStart(2, '0'), String(fecha.getDate()).padStart(2, '0')].join('-');
+}
+
+// Días de calendario que faltan: una entrega de mañana está a 1 día aunque falten menos de 24 horas.
+export function diasHasta(fecha, ahora = new Date()) {
+  const dia = (f) => Date.UTC(f.getFullYear(), f.getMonth(), f.getDate());
+  return Math.round((dia(fecha) - dia(ahora)) / 86400000);
 }
 
 export function fechaLarga(fecha = new Date()) {

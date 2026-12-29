@@ -10,7 +10,7 @@ import { mensajeError } from '../../../services/api';
 import {
   guardarAnuncio, obtenerEnteradosDeAnuncio, ROLES_ANUNCIO, rolesDeAnuncio, textoDestinatarios,
 } from '../../../services/comunicados';
-import { fechaCorta } from '../../../utils/formato';
+import { fechaCorta, fechaHoraDeInstante } from '../../../utils/formato';
 
 export const ESTADOS_ANUNCIO = {
   publicado: { etiqueta: 'Publicado', color: '#10B981', icono: Send },
@@ -196,7 +196,7 @@ function EnteradosDocentes({ anuncio }) {
         {enterados.map((d) => (
           <li key={d.id} className="flex items-center justify-between gap-3 py-2">
             <span className="flex items-center gap-2 text-gray-200"><CheckCircle2 size={13} className="text-[#10B981]" />{nombre(d)}</span>
-            <span className="text-[11px] text-gray-500">{fechaHora(d.enterado_en)}</span>
+            <span className="text-[11px] text-gray-500">{fechaHoraDeInstante(d.enterado_en)}</span>
           </li>
         ))}
         {pendientes.map((d) => (
@@ -237,7 +237,7 @@ export function DetalleAnuncio({
             type="button"
             onClick={onEliminar}
             className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-gray-400
-              transition-colors hover:border-[#EF4444] hover:text-[#EF4444]"
+              transition-colors hover:border-[#F25555] hover:text-[#F25555]"
           >
             <Trash2 size={12} />Eliminar
           </button>

@@ -232,7 +232,7 @@ export default function AsistenciasDocente() {
                               text-[10px] font-medium transition-all sm:min-h-0 sm:flex-row sm:gap-1 sm:px-2.5 sm:text-[11px]"
                             style={activo
                               ? { background: `${color}20`, borderColor: color, color }
-                              : { borderColor: 'var(--color-line)', color: '#6b7280' }}
+                              : { borderColor: 'var(--color-line)', color: '#949bab' }}
                           >
                             <Icono size={13} className="sm:h-[11px] sm:w-[11px]" />
                             <span className="max-w-full truncate">{estado}</span>
@@ -267,7 +267,7 @@ export default function AsistenciasDocente() {
                   <span className={`text-xs ${f === fecha ? 'text-brand-soft' : 'text-gray-300'}`}>{fechaConDia(f)}</span>
                   <span className="text-[10px] text-gray-500">
                     {`${resumen.total} reg.`}
-                    {resumen.ausentes > 0 && <span className="ml-1 text-[#EF4444]">{`· ${resumen.ausentes} aus.`}</span>}
+                    {resumen.ausentes > 0 && <span className="ml-1 text-[#F25555]">{`· ${resumen.ausentes} aus.`}</span>}
                   </span>
                 </button>
               ))}

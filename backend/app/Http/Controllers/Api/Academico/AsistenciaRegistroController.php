@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\Academico;
 
 use App\Http\Controllers\Api\Support\CrudController;
+use App\Support\ReglasAsistencia;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -33,6 +35,12 @@ class AsistenciaRegistroController extends CrudController
             ->where('asignaciones_cursos.id', $asignacion)->exists();
         if (! $coincide) {
             throw ValidationException::withMessages(['id_matricula' => 'La matrícula no está activa en el grupo indicado.']);
+        }
+        if (isset($datos['fecha'])) {
+            ReglasAsistencia::exigirFecha(
+                Carbon::parse($datos['fecha'])->toDateString(),
+                (int) DB::table('asignaciones_cursos')->where('id', $asignacion)->value('id_ciclo'),
+            );
         }
     }
 }

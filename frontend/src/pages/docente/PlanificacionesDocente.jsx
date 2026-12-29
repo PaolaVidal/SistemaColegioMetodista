@@ -19,7 +19,7 @@ import {
   EXTENSIONES_PLANIFICACION, MAXIMO_ARCHIVO_MB, cargarContextoDocente, descargarPlanificacion, eliminarPlanificacion,
   guardarPlanificacion, hoyISO, obtenerPlanificaciones, obtenerRangosEntregas,
 } from '../../services/portalDocente';
-import { fechaCorta } from '../../utils/formato';
+import { fechaCorta, fechaDeInstante } from '../../utils/formato';
 import {
   NIVELES, entregaDeFecha, entregasDe, estadoRango, extension, iconoArchivo, nivelDeGrado, nombreEntrega, rango, tamano,
 } from '../../utils/planificaciones';
@@ -461,7 +461,7 @@ export default function PlanificacionesDocente() {
                             <span className="block text-[10px] text-gray-500">
                               {[
                                 tamano(p.tamano_bytes),
-                                `subido ${fechaCorta(p.fecha_subida)}`,
+                                `subido ${fechaDeInstante(p.fecha_subida)}`,
                                 p.clases_documento > 1 ? `en ${p.clases_documento} clases` : '',
                               ].filter(Boolean).join(' · ')}
                             </span>
@@ -472,7 +472,7 @@ export default function PlanificacionesDocente() {
                         <div className="flex items-center gap-1">
                           <BotonIcono icono={Download} etiqueta="Descargar" color="#10B981" onClick={() => descargar(p)} />
                           <BotonIcono icono={Pencil} etiqueta="Editar" color="#e58fa8" onClick={() => setModal(p)} />
-                          <BotonIcono icono={Trash2} etiqueta="Eliminar" color="#EF4444" onClick={() => setEliminando(p)} />
+                          <BotonIcono icono={Trash2} etiqueta="Eliminar" color="#F25555" onClick={() => setEliminando(p)} />
                         </div>
                       </td>
                     </tr>

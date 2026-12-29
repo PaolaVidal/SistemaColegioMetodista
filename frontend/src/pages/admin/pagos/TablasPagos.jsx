@@ -105,7 +105,7 @@ function BotonesCuenta({
           <BotonIcono
             icono={Trash2}
             etiqueta={`Quitar cobro a ${nombreCompleto(cuenta.estudiante)}`}
-            color="#EF4444"
+            color="#F25555"
             onClick={() => onQuitar(cuenta)}
           />
         </>
@@ -151,14 +151,14 @@ export function TablaCuentas({
                   <p className="text-[10px] text-brand-soft">{`Abonado ${dinero(c.abonado)}`}</p>
                 )}
               </td>
-              <td className="px-4 py-3 font-display font-bold" style={{ color: c.saldo > 0 ? estado.color : '#6B7280' }}>
+              <td className="px-4 py-3 font-display font-bold" style={{ color: c.saldo > 0 ? estado.color : '#949bab' }}>
                 {dinero(c.saldo)}
               </td>
               <td className="px-4 py-3">
                 <div className="flex flex-col gap-0.5">
                   <Pill color={estado.color} icono={estado.icono}>{estado.etiqueta}</Pill>
                   {c.estado === 'vencido' && (
-                    <p className="ml-1 text-[10px] text-[#EF4444]">{`${diasVencido(c.fecha_vencimiento)} días vencido`}</p>
+                    <p className="ml-1 text-[10px] text-[#F25555]">{`${diasVencido(c.fecha_vencimiento)} días vencido`}</p>
                   )}
                   {c.estado === 'cancelado' && <p className="ml-1 text-[10px] text-gray-500">Arancel desactivado</p>}
                 </div>
@@ -202,7 +202,7 @@ export function TablaEstados({ estados, tabla, onVer }) {
               <td className={`px-4 py-3 font-display font-semibold ${e.pendiente > 0 ? 'text-[#F59E0B]' : 'text-gray-500'}`}>
                 {dinero(e.pendiente)}
               </td>
-              <td className={`px-4 py-3 font-display font-semibold ${e.vencido > 0 ? 'text-[#EF4444]' : 'text-gray-500'}`}>
+              <td className={`px-4 py-3 font-display font-semibold ${e.vencido > 0 ? 'text-[#F25555]' : 'text-gray-500'}`}>
                 {dinero(e.vencido)}
               </td>
               <td className="min-w-36 px-4 py-3">
@@ -261,7 +261,7 @@ export function TablaPagosRecibidos({
                 <BotonIcono
                   icono={Trash2}
                   etiqueta={`Eliminar pago ${p.numero_comprobante}`}
-                  color="#EF4444"
+                  color="#F25555"
                   onClick={() => onEliminar(p)}
                 />
               </div>

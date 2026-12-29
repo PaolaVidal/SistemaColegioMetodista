@@ -393,7 +393,7 @@ export default function Horarios() {
               onDragLeave={() => setSobrePapelera(false)}
               onDrop={(e) => { e.preventDefault(); soltarEnPapelera(); }}
               className={`flex items-center justify-center gap-2 rounded-xl border border-dashed p-4 text-[11px] transition-all
-                ${sobrePapelera ? 'border-[#EF4444] bg-[#EF444420] text-[#EF4444]' : 'border-line text-gray-500'}`}
+                ${sobrePapelera ? 'border-[#F25555] bg-[#F2555520] text-[#F25555]' : 'border-line text-gray-500'}`}
             >
               <Trash2 size={13} />Suelta aquí un bloque para quitarlo
             </div>

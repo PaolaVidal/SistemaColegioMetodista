@@ -14,6 +14,10 @@
   --color-panel: #160d10;
   --color-card: #2a1a1f;
   --color-line: #3d262d;
+
+  /* Grises de texto secundario: los de Tailwind no llegan al contraste mínimo (4.5:1) sobre los fondos vino. */
+  --color-gray-500: #949bab;
+  --color-gray-600: #8b92a2;
 }
 
 @layer base {
@@ -94,7 +98,7 @@
   }
 
   .input-field::placeholder {
-    color: #6b7280;
+    color: var(--color-gray-600);
   }
 
   /* Selects de formulario: flecha propia en lugar de la del sistema operativo. */

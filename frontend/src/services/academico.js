@@ -1,15 +1,12 @@
+import { fechaIso } from '../utils/formato';
 import {
   actualizar, crear, eliminar, obtenerTodos,
 } from './recursos';
 
-function hoy() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 // La base solo guarda `activo`; "Planificado" y "Finalizado" se deducen de las fechas.
 export function estadoCiclo(ciclo) {
   if (ciclo.activo) return 'Activo';
-  return String(ciclo.fecha_inicio) > hoy() ? 'Planificado' : 'Finalizado';
+  return String(ciclo.fecha_inicio) > fechaIso(new Date()) ? 'Planificado' : 'Finalizado';
 }
 
 export async function cargarAcademico() {
@@ -81,9 +78,7 @@ export function guardarEncargadoGrado(existente, idCiclo, idGrado, idDocente) {
     : crear('encargados-grado', { id_ciclo: idCiclo, id_grado: idGrado, id_docente: Number(idDocente) });
 }
 
-// Deja un único ciclo activo: el elegido se activa y el resto se desactiva.
-export async function activarCiclo(idCiclo, ciclos) {
-  const otrosActivos = ciclos.filter((c) => c.activo && c.id !== idCiclo);
-  await Promise.all(otrosActivos.map((c) => actualizar('ciclos', c.id, { activo: false })));
-  await actualizar('ciclos', idCiclo, { activo: true });
+// Deja un único ciclo activo: la API desactiva los demás en la misma operación.
+export function activarCiclo(idCiclo) {
+  return actualizar('ciclos', idCiclo, { activo: true });
 }

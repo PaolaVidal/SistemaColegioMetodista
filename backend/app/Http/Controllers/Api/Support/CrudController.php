@@ -25,20 +25,22 @@ abstract class CrudController extends Controller
 
     public function index(Request $request)
     {
-        $columnas = array_column(Schema::getColumns($this->tabla), 'name');
+        $definicion = array_column(Schema::getColumns($this->tabla), null, 'name');
+        $columnas = array_keys($definicion);
         $consulta = app(ResourcePolicy::class)->consulta($request->user(), $this->tabla);
 
         foreach ((array) $request->query('filtros', []) as $campo => $valor) {
-            if (! in_array($campo, $columnas, true) || ! is_scalar($valor)) {
+            if (! isset($definicion[$campo]) || ! is_scalar($valor) || ! $this->filtroValido($definicion[$campo], $valor)) {
                 throw ValidationException::withMessages(['filtros' => 'El filtro solicitado no es válido.']);
             }
             $consulta->where($campo, $valor);
         }
 
         $orden = $request->query('orden', 'id');
-        $direccion = strtolower((string) $request->query('direccion', 'asc'));
+        $direccion = $request->query('direccion', 'asc');
+        $direccion = is_string($direccion) ? strtolower($direccion) : null;
         $especiales = $this->ordenesAdicionales();
-        if ((! in_array($orden, $columnas, true) && ! isset($especiales[$orden])) || ! in_array($direccion, ['asc', 'desc'], true)) {
+        if (! is_string($orden) || (! in_array($orden, $columnas, true) && ! isset($especiales[$orden])) || ! in_array($direccion, ['asc', 'desc'], true)) {
             throw ValidationException::withMessages(['orden' => 'El orden solicitado no es válido.']);
         }
 
@@ -229,17 +231,39 @@ abstract class CrudController extends Controller
         return $datos;
     }
 
+    /** Un filtro debe tener el tipo de su columna; los booleanos llegan en la URL como texto. */
+    private function filtroValido(array $columna, mixed $valor): bool
+    {
+        if (str_contains(strtolower($columna['type_name']), 'bool')) {
+            return in_array(strtolower((string) $valor), ['0', '1', 'true', 'false'], true);
+        }
+
+        return Validator::make(['valor' => $valor], ['valor' => $this->reglaTipo($columna)])->passes();
+    }
+
     private function reglaTipo(array $columna): array
     {
         $tipo = strtolower($columna['type_name']);
         if (str_contains($tipo, 'bool')) {
             return ['boolean'];
         }
+        // Sin el límite de la columna, un número demasiado grande llega a la base y termina en un error 500.
         if (str_contains($tipo, 'int')) {
-            return ['integer'];
+            $maximo = match ($tipo) {
+                'int2', 'smallint' => 32767,
+                'int8', 'bigint' => PHP_INT_MAX,
+                default => 2147483647,
+            };
+
+            return ['integer', "between:-{$maximo},{$maximo}"];
         }
         if (in_array($tipo, ['numeric', 'decimal', 'float4', 'float8'], true)) {
-            return ['numeric'];
+            if (! preg_match('/\((\d+),\s*(\d+)\)/', $columna['type'], $partes)) {
+                return ['numeric'];
+            }
+            $maximo = str_repeat('9', $partes[1] - $partes[2]).($partes[2] > 0 ? '.'.str_repeat('9', (int) $partes[2]) : '');
+
+            return ['numeric', "between:-{$maximo},{$maximo}"];
         }
         if (str_contains($tipo, 'date') || str_contains($tipo, 'timestamp')) {
             return ['date'];

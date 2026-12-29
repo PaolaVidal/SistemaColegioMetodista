@@ -210,9 +210,9 @@ export default function DashboardDocente() {
         <div className="rounded-xl border border-line bg-card p-5 xl:col-span-2">
           <div className="mb-3 flex items-center justify-between">
             <p className="flex items-center gap-2 font-display text-sm font-semibold text-white">
-              <AlertTriangle size={14} className="text-[#EF4444]" />Estudiantes en riesgo académico
+              <AlertTriangle size={14} className="text-[#F25555]" />Estudiantes en riesgo académico
             </p>
-            <span className="rounded-full bg-[#EF444420] px-2 py-0.5 text-xs font-semibold text-[#EF4444]">{enRiesgo.length}</span>
+            <span className="rounded-full bg-[#F2555520] px-2 py-0.5 text-xs font-semibold text-[#F25555]">{enRiesgo.length}</span>
           </div>
           {enRiesgo.length === 0 ? (
             <p className="py-8 text-center text-xs text-gray-500">{`Ningún estudiante tiene promedio menor que ${NOTA_MINIMA} en sus clases.`}</p>
