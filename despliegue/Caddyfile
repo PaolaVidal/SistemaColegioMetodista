@@ -1,0 +1,43 @@
+{$SITIO} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	request_body {
+		max_size 12MB
+	}
+
+	# API y cookie CSRF: Laravel por FastCGI (la IP real del visitante llega sin depender de encabezados).
+	@api path /api /api/* /sanctum/*
+	handle @api {
+		root * /var/www/html/public
+		rewrite * /index.php
+		reverse_proxy backend:9000 {
+			transport fastcgi {
+				split .php
+				read_timeout 200s
+			}
+		}
+	}
+
+	# Interfaz: los archivos con huella en el nombre se guardan un año; index.html siempre se revisa.
+	handle {
+		root * /srv
+		@recursos path /assets/*
+		header @recursos Cache-Control "public, max-age=31536000, immutable"
+		@paginas not path /assets/*
+		header @paginas Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+{$SITIO_ALTERNO} {
+	redir {$SITIO}{uri} permanent
+}

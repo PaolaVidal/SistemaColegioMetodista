@@ -1,6 +1,6 @@
 // API entrypoint for frontend
-// En desarrollo se usa el proxy de Vite (mismo origen); en producción, VITE_API_URL.
+// La API está en el mismo dominio que la interfaz (en desarrollo la reenvía Vite). VITE_API_URL permite indicar otro.
 
-const BASE_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? '' : 'http://localhost:8000');
+const BASE_URL = import.meta.env.VITE_API_URL ?? '';
 
 export default BASE_URL;

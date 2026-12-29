@@ -1,0 +1,166 @@
+# Producción (VPS). Guía: documentacion/Despliegue-en-produccion.md
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Los secretos y el dominio están en .env (plantilla: despliegue/env.produccion.example).
+# Solo se publican los puertos 80 y 443. n8n y Mailpit se abren únicamente por túnel SSH.
+name: colegio
+
+x-backend: &backend
+  build:
+    context: ./backend
+    dockerfile: ../despliegue/backend.Dockerfile
+  image: colegio-backend
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+  volumes:
+    - storage:/var/www/html/storage
+  environment:
+    APP_NAME: Colegio Metodista
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_KEY: ${APP_KEY:?}
+    APP_URL: https://${DOMINIO:?}
+    FRONTEND_URL: https://${DOMINIO}
+    FRONTEND_URLS: https://${DOMINIO}
+    SANCTUM_STATEFUL_DOMAINS: ${DOMINIO}
+    SESSION_SECURE_COOKIE: "true"
+    SESSION_DRIVER: file
+    CACHE_DRIVER: file
+    QUEUE_CONNECTION: database
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: warning
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: 5432
+    DB_DATABASE: ColegioMetodistaDB
+    DB_USERNAME: cma_user
+    DB_PASSWORD: ${DB_PASSWORD:?}
+    N8N_PAYMENT_WEBHOOK_URL: http://n8n:5678/webhook/pago-registrado
+    N8N_ACADEMIC_WEBHOOK_URL: http://n8n:5678/webhook/bajo-rendimiento
+    N8N_OVERDUE_WEBHOOK_URL: http://n8n:5678/webhook/aviso-mora
+    N8N_ACCOUNT_WEBHOOK_URL: http://n8n:5678/webhook/cuenta-creada
+    OLLAMA_URL: http://ollama:11434
+    OLLAMA_MODEL: qwen2.5:3b
+
+services:
+  web:
+    build:
+      context: ./frontend
+      dockerfile: ../despliegue/web.Dockerfile
+    image: colegio-web
+    restart: unless-stopped
+    logging: *logging
+    depends_on: [backend]
+    ports:
+      - "${PUERTO_HTTP:-80}:80"
+      - "${PUERTO_HTTPS:-443}:443"
+      - "${PUERTO_HTTPS:-443}:443/udp"
+    environment:
+      SITIO: ${SITIO:-https://${DOMINIO}}
+      SITIO_ALTERNO: ${SITIO_ALTERNO:-https://www.${DOMINIO}}
+    volumes:
+      - ./despliegue/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: ColegioMetodistaDB
+      POSTGRES_USER: cma_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cma_user -d ColegioMetodistaDB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  backend:
+    <<: *backend
+
+  scheduler:
+    <<: *backend
+    command: sh -c "php artisan config:cache && exec php artisan schedule:work"
+
+  worker:
+    <<: *backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      n8n:
+        condition: service_healthy
+    command: sh -c "php artisan config:cache && exec php artisan queue:work database --queue=correos --sleep=2 --tries=3 --timeout=20 --max-time=3600"
+
+  n8n:
+    image: n8nio/n8n:2.36.7
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      N8N_PORT: 5678
+      WEBHOOK_URL: http://n8n:5678/
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      GENERIC_TIMEZONE: America/El_Salvador
+      TZ: America/El_Salvador
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PUERTO: ${SMTP_PUERTO:-}
+      SMTP_USUARIO: ${SMTP_USUARIO:-}
+      SMTP_CLAVE: ${SMTP_CLAVE:-}
+      CORREO_REMITENTE: ${CORREO_REMITENTE:-}
+      NOMBRE_REMITENTE: ${NOMBRE_REMITENTE:-}
+    entrypoint: ["tini", "--", "node", "/workflows/arranque.js"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5678/healthz/readiness >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 180s
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n:/workflows:ro
+
+  # El asistente cede el procesador al resto del sistema cuando hay competencia (cpu_shares).
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    logging: *logging
+    cpu_shares: 256
+    environment:
+      OLLAMA_MODEL: qwen2.5:3b
+      OLLAMA_KEEP_ALIVE: 24h
+      OLLAMA_NUM_PARALLEL: 2
+    entrypoint: ["/bin/sh", "-c", "ollama serve & until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull $$OLLAMA_MODEL; wait"]
+    volumes:
+      - ollama_data:/root/.ollama
+
+  # Recibe los correos dirigidos a cuentas .test (de prueba), que no existen en Internet.
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - mailpit_data:/data
+
+volumes:
+  postgres_data:
+  storage:
+  caddy_data:
+  caddy_config:
+  n8n_data:
+  ollama_data:
+  mailpit_data:

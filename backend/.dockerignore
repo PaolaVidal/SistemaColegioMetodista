@@ -9,3 +9,6 @@ storage/framework/cache/*
 storage/framework/sessions/*
 storage/framework/views/*
 public/storage
+bootstrap/cache/*.php
+storage/app/*
+!storage/app/.gitignore
