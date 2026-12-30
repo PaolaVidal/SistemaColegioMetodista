@@ -260,6 +260,17 @@
     font-size: 9px !important;
     white-space: normal;
   }
+
+  /* Caben dos líneas de asignatura y dos de docente sin cortarse. */
+  .zona-impresion .horario-impresion div:has(> .truncate) {
+    gap: 0;
+    padding-block: 2px;
+  }
+
+  .zona-impresion .horario-impresion div:has(> .truncate) > p {
+    flex-shrink: 0;
+    line-height: 1.1;
+  }
 }
 
 /* Entrada suave de la pantalla de bienvenida. */

@@ -3,9 +3,10 @@ import {
 } from 'react';
 import { useBlocker } from 'react-router-dom';
 import {
-  Edit3, Eye, GraduationCap, GripVertical, Layers, Trash2, User,
+  Edit3, Eye, GraduationCap, GripVertical, Layers, Printer, Trash2, User,
 } from 'lucide-react';
 import Alerta from '../../../components/ui/Alerta';
+import Boton from '../../../components/ui/Boton';
 import Cargando from '../../../components/ui/Cargando';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog';
 import Desplegable from '../../../components/ui/Desplegable';
@@ -324,6 +325,10 @@ export default function Horarios() {
           idDocente={vista === 'docente' ? docenteActual?.id : undefined}
           idSeccion={vista === 'seccion' ? seccionActual?.id : undefined}
         />
+        {/* Se imprime el horario en pantalla. Al editar, la cuadrícula tiene controles que no van al papel. */}
+        <Boton variante="secundario" onClick={() => window.print()} deshabilitado={edicion || visibles.length === 0}>
+          <Printer size={13} />Imprimir
+        </Boton>
         <button
           type="button"
           onClick={() => setEdicion(!edicion)}
@@ -421,7 +426,10 @@ export default function Horarios() {
           )}
         </div>
 
-        <div className="min-w-0 flex-1 overflow-x-auto rounded-xl border border-line bg-card">
+        <div className="zona-impresion min-w-0 flex-1 overflow-x-auto rounded-xl border border-line bg-card">
+          <p className="hidden px-4 py-3 font-display text-xs font-semibold print:block">
+            {`Horario de ${titulo} · ${nombreCiclo(datos.ciclo)}`}
+          </p>
           <CuadriculaHorario
             bloques={visibles}
             vista={vista}
