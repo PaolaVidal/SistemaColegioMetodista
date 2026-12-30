@@ -34,6 +34,12 @@ export function traslapes(bloques, { dia, inicio, fin }, excluir = []) {
     && minutos(b.inicio) < minutos(fin) && minutos(inicio) < minutos(b.fin));
 }
 
+// El mismo color para cada asignatura en todas las pantallas de horarios.
+export function coloresPorAsignatura(asignaturas) {
+  const ordenadas = [...asignaturas].sort((a, b) => a.nombre.localeCompare(b.nombre));
+  return Object.fromEntries(ordenadas.map((a, i) => [a.id, COLORES[i % COLORES.length]]));
+}
+
 export async function cargarHorarios() {
   const { activo: ciclo } = await obtenerCicloActivo();
   const [horarios, asignaciones, asignaturas, docentes, { secciones }] = await Promise.all([
@@ -45,9 +51,7 @@ export async function cargarHorarios() {
   ]);
 
   const asignaturasOrdenadas = [...asignaturas].sort((a, b) => a.nombre.localeCompare(b.nombre));
-  const colorPorAsignatura = Object.fromEntries(
-    asignaturasOrdenadas.map((a, i) => [a.id, COLORES[i % COLORES.length]]),
-  );
+  const colorPorAsignatura = coloresPorAsignatura(asignaturas);
   const asignaturaPorId = Object.fromEntries(asignaturas.map((a) => [a.id, a]));
   const docentePorId = Object.fromEntries(docentes.map((d) => [d.id, d]));
   const seccionPorId = Object.fromEntries(secciones.map((s) => [s.id, s]));

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Academico;
 use App\Http\Controllers\Controller;
 use App\Policies\Api\ResourcePolicy;
 use App\Services\CuentasCobroService;
+use App\Services\SemanaEvaluacionesService;
 use App\Support\HoraEscolar;
 use App\Support\PeriodosAcademicos;
 use Illuminate\Http\Request;
@@ -111,6 +112,7 @@ class PortalEstudianteController extends Controller
                 'id_matricula' => $m->id_matricula,
                 'id_ciclo' => $m->id_ciclo,
                 'id_seccion' => $m->id_seccion,
+                'id_grado' => $m->id_grado,
                 'grado' => $m->grado,
                 'seccion' => trim($m->seccion),
                 'ciclo' => ['id' => $m->id_ciclo, 'fecha_inicio' => $m->fecha_inicio, 'fecha_fin' => $m->fecha_fin, 'activo' => (bool) $m->activo],
@@ -179,11 +181,15 @@ class PortalEstudianteController extends Controller
                 DB::raw("coalesce(docente.nombres || ' ' || docente.apellidos, roles.nombre, 'Colegio') as registrado_por"),
             ]);
 
+        // Semana de evaluaciones del grado que cursa: el del ciclo activo o, si no hay, el de su última matrícula.
+        $actual = $matriculas->first(fn ($m) => $m['ciclo']['activo']) ?? $matriculas->first();
+
         return [
             'estudiante' => $estudiante,
             'matriculas' => $matriculas,
             'clases' => $clases,
             'horarios' => $horarios,
+            'semana_evaluaciones' => $actual ? app(SemanaEvaluacionesService::class)->paraGrado((int) $actual['id_grado']) : null,
             'evaluaciones' => $evaluaciones,
             'calificaciones' => $calificaciones,
             'asistencias' => $asistencias,

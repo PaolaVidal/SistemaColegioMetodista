@@ -98,7 +98,7 @@ const navegacionAdmin = [
     icono: CalendarClock,
     ruta: '/admin/horarios',
     titulo: 'Horarios',
-    subtitulo: 'Distribución semanal de clases',
+    subtitulo: 'Distribución semanal de clases y semana de evaluaciones',
     disponible: true,
   },
   {

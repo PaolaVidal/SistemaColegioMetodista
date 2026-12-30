@@ -1,6 +1,7 @@
 import {
   BookOpen, Clock, Printer, User,
 } from 'lucide-react';
+import TarjetaSemanaEvaluaciones from '../../components/horarios/TarjetaSemanaEvaluaciones';
 import Alerta from '../../components/ui/Alerta';
 import Boton from '../../components/ui/Boton';
 import Cargando from '../../components/ui/Cargando';
@@ -34,6 +35,7 @@ export default function HorarioEstudiante() {
 
   return (
     <div className="space-y-4">
+      <TarjetaSemanaEvaluaciones semana={datos.semanaEvaluaciones} />
       <div className="no-imprimir flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card p-4">
         <SelectorCicloEstudiante id="ciclo-horario-estudiante" matriculas={datos.matriculas} valor={idCiclo} onChange={setCiclo} />
         <div className="flex flex-wrap gap-1.5">

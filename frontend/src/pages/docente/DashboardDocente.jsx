@@ -21,6 +21,7 @@ import {
   ChartCard, KpiCard, Leyenda, TooltipGrafico,
 } from '../admin/dashboard/DashboardWidgets';
 import { GradoSeccion, delCiclo, useCarga } from './comunes';
+import SemanaEvaluacionesDocente from './SemanaEvaluacionesDocente';
 
 const EJE = { fill: COLORES.eje, fontSize: 11 };
 
@@ -120,6 +121,8 @@ export default function DashboardDocente() {
       {!datos.docente && (
         <Alerta>Su cuenta no está vinculada a un perfil de docente. Solicite al administrador que la asocie.</Alerta>
       )}
+
+      <SemanaEvaluacionesDocente />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard icono={BookOpen} etiqueta="Asignaturas a cargo" valor={asignaturas.size} detalle={`${clases.length} clase(s) en el ciclo activo`} destacado />

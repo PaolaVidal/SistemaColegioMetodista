@@ -6,6 +6,7 @@ import {
 import {
   Bell, BookOpen, Calendar, ClipboardList, Clock, DollarSign, FileText, Megaphone, ShieldAlert, TrendingUp,
 } from 'lucide-react';
+import TarjetaSemanaEvaluaciones from '../../components/horarios/TarjetaSemanaEvaluaciones';
 import Alerta from '../../components/ui/Alerta';
 import Cargando from '../../components/ui/Cargando';
 import SectionTitle from '../../components/ui/SectionTitle';
@@ -134,6 +135,7 @@ export default function DashboardEstudiante() {
 
       {!matricula ? <SinMatricula /> : (
         <>
+          <TarjetaSemanaEvaluaciones semana={datos.semanaEvaluaciones} />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard
               icono={BookOpen}

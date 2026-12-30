@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\Academico\PlanificacionController;
 use App\Http\Controllers\Api\Academico\PortalEstudianteController;
 use App\Http\Controllers\Api\Academico\RelevoDocenteController;
 use App\Http\Controllers\Api\Academico\SeccionController;
+use App\Http\Controllers\Api\Academico\SemanaEvaluacionesController;
 use App\Http\Controllers\Api\Academico\TareaController;
 use App\Http\Controllers\Api\AsistenciaController;
 use App\Http\Controllers\Api\CalificacionController;
@@ -29,6 +30,11 @@ Route::apiResource('asignaciones-cursos', AsignacionCursoController::class)
 Route::get('docentes/{docente}/relevo', [RelevoDocenteController::class, 'show']);
 Route::post('docentes/{docente}/relevo', [RelevoDocenteController::class, 'store']);
 Route::apiResource('horarios', HorarioController::class)->parameters(['horarios' => 'registro'])->middleware('permiso:horarios');
+// Horario de la semana de evaluaciones: lo gestiona el administrador y el docente lo consulta (se verifica en el controlador).
+Route::get('semana-evaluaciones', [SemanaEvaluacionesController::class, 'show']);
+Route::put('semana-evaluaciones', [SemanaEvaluacionesController::class, 'update']);
+Route::patch('semana-evaluaciones', [SemanaEvaluacionesController::class, 'visibilidad']);
+Route::get('docente/semana-evaluaciones', [SemanaEvaluacionesController::class, 'docente']);
 Route::apiResource('evaluaciones', EvaluacionController::class)->parameters(['evaluaciones' => 'registro'])->middleware('permiso:evaluaciones');
 Route::apiResource('calificaciones', CalificacionRegistroController::class)
     ->parameters(['calificaciones' => 'registro'])->middleware('permiso:calificaciones');

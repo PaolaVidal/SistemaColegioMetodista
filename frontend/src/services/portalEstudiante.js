@@ -57,6 +57,13 @@ export function cargarPortalEstudiante(idHijo) {
       estudiante: data.estudiante,
       matriculas: data.matriculas,
       clases,
+      // Orden de la semana de evaluaciones, o null si no hay una vigente para su grado.
+      semanaEvaluaciones: data.semana_evaluaciones && {
+        ...data.semana_evaluaciones,
+        bloques: data.semana_evaluaciones.bloques.map((b) => ({
+          ...b, color: nombresAsignaturas.includes(b.asignatura) ? color(b.asignatura) : '#949bab',
+        })),
+      },
       evaluaciones: data.evaluaciones.map((e) => ({
         ...e, ponderacion: Number(e.ponderacion), bloque: Number(e.bloque || 1),
       })),

@@ -13,6 +13,7 @@ import CuadriculaHorario from '../admin/horarios/CuadriculaHorario';
 import {
   GradoSeccion, SelectorCiclo, Vacio, delCiclo, useCarga,
 } from './comunes';
+import SemanaEvaluacionesDocente from './SemanaEvaluacionesDocente';
 
 // Colores bien diferenciados entre sí (el docente suele tener pocas asignaturas a la vez).
 const COLORES = ['#60A5FA', '#10B981', '#8B5CF6', '#F59E0B', '#c2416b', '#14B8A6', '#F97316', '#A3E635'];
@@ -50,6 +51,7 @@ export default function HorarioDocente() {
 
   return (
     <div className="space-y-4">
+      <SemanaEvaluacionesDocente />
       <div className="no-imprimir grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard icono={BookOpen} etiqueta="Clases por semana" valor={bloques.length} color="#c2416b" />
         <StatCard icono={Clock} etiqueta="Horas frente a grupo" valor={horasTexto(totalMinutos)} color="#10B981" />

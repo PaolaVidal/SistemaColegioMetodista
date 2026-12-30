@@ -19,7 +19,7 @@ export const Pagos = perezosa(() => import('../pages/admin/pagos/Pagos'));
 export const Asistencia = perezosa(() => import('../pages/admin/asistencia/Asistencia'));
 export const Academico = perezosa(() => import('../pages/admin/academico/Academico'));
 export const Calificaciones = perezosa(() => import('../pages/admin/calificaciones/Calificaciones'));
-export const Horarios = perezosa(() => import('../pages/admin/horarios/Horarios'));
+export const Horarios = perezosa(() => import('../pages/admin/horarios/PaginaHorarios'));
 export const Planificaciones = perezosa(() => import('../pages/admin/planificaciones/Planificaciones'));
 export const Demeritos = perezosa(() => import('../pages/admin/demeritos/Demeritos'));
 export const Comunicados = perezosa(() => import('../pages/admin/comunicados/Comunicados'));
