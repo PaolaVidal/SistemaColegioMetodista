@@ -11,7 +11,7 @@ import StatCard from '../../components/ui/StatCard';
 import ThOrden from '../../components/ui/ThOrden';
 import useOrden from '../../hooks/useOrden';
 import { cargarGradosACargo, promedioEnClase } from '../../services/portalDocente';
-import { nombreCiclo, nombreCompleto } from '../../utils/formato';
+import { claveTexto, nombreCiclo, nombreCompleto } from '../../utils/formato';
 import {
   NOTA_MINIMA, colorNota, formatoNota, nivelNota, nombrePeriodo, promedio,
 } from '../../utils/notas';
@@ -43,6 +43,25 @@ const VALORES_ASIGNATURAS = {
   'Estudiantes en riesgo': (a) => a.enRiesgo,
   Asistencia: (a) => a.asistencia,
 };
+
+// Rendimiento de cada asignatura calculado solo con los estudiantes que muestran los filtros.
+function rendimientoPorAsignatura(encargo, asignaturas, estudiantes, seccion) {
+  const matriculas = new Set(estudiantes.map((e) => e.id_matricula));
+  const secciones = new Set(estudiantes.map((e) => String(e.id_seccion)));
+  return asignaturas.map((a) => {
+    const clases = encargo.asignaciones.filter((x) => x.id_asignatura === a.id
+      && (secciones.size ? secciones.has(String(x.id_seccion)) : !seccion || String(x.id_seccion) === seccion));
+    const valores = estudiantes.map((e) => e.materias[a.id]).filter((v) => v !== null);
+    return {
+      ...a,
+      docentes: [...new Set(clases.map((c) => c.docente))],
+      promedio: promedio(valores),
+      enRiesgo: valores.filter((v) => v < NOTA_MINIMA).length,
+      asistencia: porcentajeDeConteos(encargo.asistencias
+        .filter((x) => matriculas.has(x.id_matricula) && clases.some((c) => c.id === x.id_asignacion_curso))),
+    };
+  });
+}
 
 // Rendimiento de todo el grado del que el docente es encargado, en todas las asignaturas.
 export default function GradoACargo() {
@@ -86,20 +105,7 @@ export default function GradoACargo() {
       };
     });
 
-    const porAsignatura = asignaturas.map((a) => {
-      const clases = encargo.asignaciones.filter((x) => x.id_asignatura === a.id);
-      const valores = estudiantes.map((e) => e.materias[a.id]).filter((v) => v !== null);
-      return {
-        ...a,
-        docentes: [...new Set(clases.map((c) => c.docente))],
-        promedio: promedio(valores),
-        enRiesgo: valores.filter((v) => v < NOTA_MINIMA).length,
-        asistencia: porcentajeDeConteos(encargo.asistencias
-          .filter((x) => clases.some((c) => c.id === x.id_asignacion_curso))),
-      };
-    });
-
-    return { asignaturas, estudiantes, porAsignatura };
+    return { asignaturas, estudiantes };
   }, [encargo, periodo]);
 
   if (!datos) return error ? <Alerta>{error}</Alerta> : <Cargando texto="Cargando el grado a su cargo..." />;
@@ -113,10 +119,13 @@ export default function GradoACargo() {
     );
   }
 
-  const termino = buscar.trim().toLowerCase();
+  const palabras = claveTexto(buscar).split(' ').filter(Boolean);
   const filas = resumen.estudiantes
     .filter((e) => !seccion || String(e.id_seccion) === seccion)
-    .filter((e) => !termino || nombreCompleto(e).toLowerCase().includes(termino) || e.codigo_nie.includes(termino))
+    .filter((e) => {
+      const texto = claveTexto(`${nombreCompleto(e)} ${e.codigo_nie}`);
+      return palabras.every((p) => texto.includes(p));
+    })
     .filter((e) => !soloRiesgo || e.reprobadas > 0);
   const filasOrdenadas = tablaNotas.ordenar(filas, {
     Estudiante: nombreCompleto,
@@ -125,6 +134,8 @@ export default function GradoACargo() {
     Promedio: (e) => e.promedio,
     Asistencia: (e) => e.asistencia,
   });
+  const porAsignatura = rendimientoPorAsignatura(encargo, resumen.asignaturas, filas, seccion);
+  const hayFiltro = filas.length < resumen.estudiantes.length;
   const delFiltro = resumen.estudiantes.filter((e) => !seccion || String(e.id_seccion) === seccion);
   const promedioGrado = promedio(delFiltro.map((e) => e.promedio).filter((v) => v !== null));
   const asistenciaGrado = promedio(delFiltro.map((e) => e.asistencia).filter((v) => v !== null));
@@ -133,6 +144,8 @@ export default function GradoACargo() {
     setIdEncargo(valor);
     setSeccion('');
     setPeriodo('');
+    setBuscar('');
+    setSoloRiesgo(false);
   }
 
   return (
@@ -198,53 +211,6 @@ export default function GradoACargo() {
 
       <div className="overflow-hidden rounded-xl border border-line bg-card">
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
-          <BookOpen size={14} className="text-brand-soft" />
-          <p className="font-display text-xs font-semibold text-white">Rendimiento por asignatura</p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-line bg-base">
-                {['Asignatura', 'Docente(s)', 'Promedio', 'Estudiantes en riesgo', 'Asistencia'].map((h) => (
-                  <ThOrden key={h} columna={h} tabla={tablaAsignaturas} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {tablaAsignaturas.ordenar(resumen.porAsignatura, VALORES_ASIGNATURAS).map((a) => (
-                <tr key={a.id} className="border-b border-line transition-colors last:border-b-0 hover:bg-line/40">
-                  <td className="px-4 py-2.5">
-                    <p className="font-display font-semibold text-white">{a.nombre}</p>
-                    <p className="font-mono text-[10px] text-brand-soft">{a.codigo}</p>
-                  </td>
-                  <td className="px-4 py-2.5 text-gray-400">{a.docentes.join(', ')}</td>
-                  <td className="px-4 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <div className="h-1.5 w-24 overflow-hidden rounded-full bg-line">
-                        <div
-                          className="h-full rounded-full"
-                          style={{ width: `${(a.promedio || 0) * 10}%`, background: colorNota(a.promedio) }}
-                        />
-                      </div>
-                      <span className="font-semibold" style={{ color: colorNota(a.promedio) }}>{formatoNota(a.promedio)}</span>
-                    </div>
-                  </td>
-                  <td className="px-4 py-2.5" style={{ color: a.enRiesgo ? '#F25555' : '#949bab' }}>{a.enRiesgo}</td>
-                  <td className="px-4 py-2.5 font-semibold" style={{ color: colorPorcentaje(a.asistencia) }}>
-                    {a.asistencia === null ? '—' : `${a.asistencia}%`}
-                  </td>
-                </tr>
-              ))}
-              {resumen.porAsignatura.length === 0 && (
-                <tr><td colSpan={5} className="px-4 py-8 text-center text-xs text-gray-500">El grado aún no tiene asignaturas asignadas.</td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div className="overflow-hidden rounded-xl border border-line bg-card">
-        <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <GraduationCap size={14} className="text-brand-soft" />
           <p className="font-display text-xs font-semibold text-white">
             {`Notas por estudiante · ${periodo ? nombrePeriodo(Number(periodo), encargo.periodos) : 'promedio del ciclo'}`}
@@ -303,6 +269,55 @@ export default function GradoACargo() {
                   </tr>
                 );
               })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-line bg-card">
+        <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+          <BookOpen size={14} className="text-brand-soft" />
+          <p className="font-display text-xs font-semibold text-white">
+            {`Rendimiento por asignatura${hayFiltro ? ` · ${filas.length} estudiante(s) según los filtros` : ''}`}
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-line bg-base">
+                {['Asignatura', 'Docente(s)', 'Promedio', 'Estudiantes en riesgo', 'Asistencia'].map((h) => (
+                  <ThOrden key={h} columna={h} tabla={tablaAsignaturas} className="px-4 py-3 text-left font-display font-semibold whitespace-nowrap text-gray-400" />
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {tablaAsignaturas.ordenar(porAsignatura, VALORES_ASIGNATURAS).map((a) => (
+                <tr key={a.id} className="border-b border-line transition-colors last:border-b-0 hover:bg-line/40">
+                  <td className="px-4 py-2.5">
+                    <p className="font-display font-semibold text-white">{a.nombre}</p>
+                    <p className="font-mono text-[10px] text-brand-soft">{a.codigo}</p>
+                  </td>
+                  <td className="px-4 py-2.5 text-gray-400">{a.docentes.join(', ')}</td>
+                  <td className="px-4 py-2.5">
+                    <div className="flex items-center gap-2">
+                      <div className="h-1.5 w-24 overflow-hidden rounded-full bg-line">
+                        <div
+                          className="h-full rounded-full"
+                          style={{ width: `${(a.promedio || 0) * 10}%`, background: colorNota(a.promedio) }}
+                        />
+                      </div>
+                      <span className="font-semibold" style={{ color: colorNota(a.promedio) }}>{formatoNota(a.promedio)}</span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-2.5" style={{ color: a.enRiesgo ? '#F25555' : '#949bab' }}>{a.enRiesgo}</td>
+                  <td className="px-4 py-2.5 font-semibold" style={{ color: colorPorcentaje(a.asistencia) }}>
+                    {a.asistencia === null ? '—' : `${a.asistencia}%`}
+                  </td>
+                </tr>
+              ))}
+              {porAsignatura.length === 0 && (
+                <tr><td colSpan={5} className="px-4 py-8 text-center text-xs text-gray-500">El grado aún no tiene asignaturas asignadas.</td></tr>
+              )}
             </tbody>
           </table>
         </div>

@@ -144,6 +144,29 @@ test.describe('docente', () => {
     await expect(page.getByRole('radio', { name: 'Tardanza' }).first()).toBeChecked();
   });
 
+  test('busca y filtra en Mi grado', async ({ page }) => {
+    await abrir(page, '/docente/mi-grado');
+    const estudiantes = page.getByRole('table').first().locator('tbody tr');
+    const total = await estudiantes.count();
+    expect(total).toBeGreaterThan(1);
+    const nombre = await estudiantes.first().locator('p').first().innerText();
+
+    // Sin tildes, en mayúsculas y con las palabras en otro orden también debe encontrarlo.
+    const palabras = nombre.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase().split(' ');
+    const alReves = palabras.reverse().join(' ');
+    await page.getByPlaceholder('Buscar estudiante o NIE...').fill(alReves);
+    await expect(estudiantes).toHaveCount(1);
+    await expect(estudiantes.first()).toContainText(nombre);
+    await expect(estudiantes.first()).toBeInViewport();
+    await expect(page.getByText('Rendimiento por asignatura · 1 estudiante(s) según los filtros')).toBeVisible();
+    await page.getByRole('button', { name: 'Limpiar búsqueda' }).click();
+    await expect(estudiantes).toHaveCount(total);
+
+    await page.locator('#seccion-grado-a-cargo').click();
+    await page.getByRole('option', { name: 'Sección A' }).click();
+    await expect.poll(() => estudiantes.count()).toBeLessThan(total);
+  });
+
   test('califica y el estudiante ve su nota', async ({ page, browser }) => {
     const alumno = await como(browser, 'estudiante');
     await abrir(alumno, '/estudiante');
