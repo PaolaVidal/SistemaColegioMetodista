@@ -6,7 +6,7 @@ WORKDIR /var/www/html
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl libicu-dev libpq-dev libzip-dev unzip libonig-dev libxml2-dev \
-    && docker-php-ext-install pdo_pgsql pgsql bcmath intl zip opcache \
+    && docker-php-ext-install pdo_pgsql pgsql bcmath intl zip opcache pcntl \
     && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer \
     && rm -rf /var/lib/apt/lists/* \
     && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \

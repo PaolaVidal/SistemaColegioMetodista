@@ -2,6 +2,7 @@ FROM php:8.2-cli
 
 WORKDIR /var/www/html
 
+# pcntl: el worker atiende la orden de detenerse y respeta el tiempo límite de cada correo.
 # uploads.ini: las planificaciones docentes admiten documentos de hasta 10 MB.
 RUN apt-get update && apt-get install -y \
     git \
@@ -14,7 +15,7 @@ RUN apt-get update && apt-get install -y \
     libonig-dev \
     libxml2-dev \
     && docker-php-ext-configure pgsql -with-pgsql=/usr/local/include/postgresql \
-    && docker-php-ext-install pdo_pgsql pgsql bcmath intl zip opcache \
+    && docker-php-ext-install pdo_pgsql pgsql bcmath intl zip opcache pcntl \
     && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer \
     && rm -rf /var/lib/apt/lists/* \
     && echo "opcache.enable_cli=1" > /usr/local/etc/php/conf.d/opcache-cli.ini \
