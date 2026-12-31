@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\Reportes\LibretaCalificaciones;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use ZipArchive;
@@ -131,6 +132,89 @@ class LibretaCalificacionesTest extends SeguridadTestCase
         $this->getJson('/api/reportes/libretas')->assertUnprocessable();
         Sanctum::actingAs($grupo['estudiante']);
         $this->getJson("/api/reportes/libretas?{$parametros}")->assertForbidden();
+    }
+
+    public function test_la_firma_del_coordinador_es_del_docente_encargado_del_grado(): void
+    {
+        $grupo = $this->grupo();
+        $asignacion = DB::table('asignaciones_cursos')->find($grupo['asignacion']);
+        $seccion = DB::table('secciones')->find($asignacion->id_seccion);
+        $ruta = "/api/reportes/libreta/{$grupo['alumno']}?ciclo={$asignacion->id_ciclo}";
+
+        // Sin encargado no se imprime el nombre de nadie, ni el que trae la plantilla.
+        Sanctum::actingAs($this->usuario('Administrador'));
+        $this->assertSame('', $this->firmante($this->documento($this->get($ruta)->assertOk()->streamedContent()))['nombre']);
+
+        DB::table('docente')->where('id', $asignacion->id_docente)->update(['nombres' => 'María José', 'apellidos' => 'Peña Ávila']);
+        DB::table('encargados_grado')->insert(['id_ciclo' => $asignacion->id_ciclo, 'id_grado' => $seccion->id_grado, 'id_docente' => $asignacion->id_docente]);
+        $firmante = $this->firmante($this->documento($this->get($ruta)->assertOk()->streamedContent()));
+        $this->assertSame('MARÍA JOSÉ PEÑA ÁVILA', $firmante['nombre']);
+
+        // El formato es exactamente el de la plantilla.
+        $this->assertSame($this->firmante($this->documento(file_get_contents(LibretaCalificaciones::plantilla())))['formato'], $firmante['formato']);
+
+        // También en el documento de toda la sección.
+        $xml = $this->documento($this->get("/api/reportes/libretas?ciclo={$asignacion->id_ciclo}&grado={$seccion->id_grado}&seccion=A")
+            ->assertOk()->streamedContent());
+        $this->assertSame(substr_count($xml, 'NOMBRE DEL ESTUDIANTE:'), substr_count($xml, 'MARÍA JOSÉ PEÑA ÁVILA'));
+    }
+
+    public function test_el_grado_la_seccion_y_el_anio_son_los_de_la_matricula_elegida(): void
+    {
+        $grupo = $this->grupo();
+        $asignacion = DB::table('asignaciones_cursos')->find($grupo['asignacion']);
+        $seccion = DB::table('secciones')->find($asignacion->id_seccion);
+        $anio = substr(DB::table('ciclos')->where('id', $asignacion->id_ciclo)->value('fecha_inicio'), 0, 4);
+        DB::table('grados')->where('id', $seccion->id_grado)->update(['nombre' => '3ro Básico']);
+        // El mismo estudiante estuvo el año anterior en otro grado y otra sección.
+        $anterior = DB::table('ciclos')->insertGetId(['fecha_inicio' => '2019-01-15', 'fecha_fin' => '2019-11-30', 'activo' => false]);
+        $gradoAnterior = DB::table('grados')->insertGetId(['nombre' => 'Parvularia 5']);
+        $seccionAnterior = DB::table('secciones')->insertGetId(['id_grado' => $gradoAnterior, 'id_ciclo' => $anterior, 'nombre' => 'C']);
+        DB::table('matriculas')->insert(['id_estudiante' => $grupo['alumno'], 'id_ciclo' => $anterior, 'id_seccion' => $seccionAnterior]);
+
+        Sanctum::actingAs($this->usuario('Administrador'));
+        $portada = fn (int $ciclo) => $this->portada($this->documento($this->get("/api/reportes/libreta/{$grupo['alumno']}?ciclo={$ciclo}")->assertOk()->streamedContent()));
+        $actual = $portada($asignacion->id_ciclo);
+        $this->assertSame(['DE TERCER GRADO DE', 'EDUCACIÓN BÁSICA “A”', "AÑO {$anio}", "AÑO {$anio}"], $actual['textos']);
+        $this->assertSame(['DE EDUCACIÓN', 'PARVULARIA 5 “C”', 'AÑO 2019', 'AÑO 2019'], $portada($anterior)['textos']);
+
+        $plantilla = $this->portada($this->documento(file_get_contents(LibretaCalificaciones::plantilla())));
+        $this->assertSame($plantilla['formato'], $actual['formato']);
+        // El bachillerato conserva la redacción de la plantilla.
+        $this->assertSame(array_slice($plantilla['textos'], 0, 2), LibretaCalificaciones::lineasDeGrado('1 Bachillerato', 'B'));
+        $this->assertSame(['DE SEGUNDO AÑO DE', 'BACHILLERATO TÉCNICO “A”'], LibretaCalificaciones::lineasDeGrado('2do Bachillerato Técnico', 'A'));
+        $this->assertSame(['DE KÍNDER', 'SECCIÓN “A”'], LibretaCalificaciones::lineasDeGrado('Kínder', 'A'));
+    }
+
+    /** Las dos líneas del grado y los años del documento, con su formato. */
+    private function portada(string $xml): array
+    {
+        $doc = new \DOMDocument;
+        $doc->loadXML($xml);
+        $xp = new \DOMXPath($doc);
+        $xp->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+        $titulo = '//w:p[normalize-space(.)="LIBRETA DE CALIFICACIONES"]/following-sibling::w:p';
+        $parrafos = iterator_to_array($xp->query("{$titulo}[1] | {$titulo}[2] | //w:p[starts-with(normalize-space(.), 'AÑO ')]"), false);
+
+        return [
+            'textos' => array_map(fn ($p) => $p->textContent, $parrafos),
+            'formato' => array_map(fn ($p) => array_map(fn ($n) => $doc->saveXML($n), iterator_to_array($xp->query('./w:pPr | .//w:rPr', $p))), $parrafos),
+        ];
+    }
+
+    /** Nombre y formato (propiedades del párrafo y del texto) sobre el rótulo COORDINADOR. */
+    private function firmante(string $xml): array
+    {
+        $doc = new \DOMDocument;
+        $doc->loadXML($xml);
+        $xp = new \DOMXPath($doc);
+        $xp->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+        $parrafo = $xp->query('//w:p[normalize-space(.)="COORDINADOR"]/preceding-sibling::w:p[1]')->item(0);
+
+        return [
+            'nombre' => $parrafo->textContent,
+            'formato' => array_map(fn ($n) => $doc->saveXML($n), iterator_to_array($xp->query('./w:pPr | .//w:rPr', $parrafo))),
+        ];
     }
 
     public function test_solo_personal_autorizado_descarga_libretas(): void

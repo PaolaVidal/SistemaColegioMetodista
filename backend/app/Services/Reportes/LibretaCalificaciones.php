@@ -13,9 +13,10 @@ use ZipArchive;
 /**
  * Libreta de calificaciones en Word a partir de la plantilla oficial del colegio
  * (resources/plantillas/libreta_calificaciones.docx). El documento se conserva tal cual y solo se
- * escriben: nombre del estudiante, NIE, la nota de cada período de cada materia, su promedio final
+ * escriben: el grado, la sección y el año de la matrícula, nombre del estudiante, NIE, la nota de cada período de cada materia, su promedio final
  * (cuando la materia ya tiene nota en todos los períodos del grado) y las inasistencias y llegadas
- * tarde por mes (con su total). Todo lo demás queda en blanco para completarse a mano.
+ * tarde por mes (con su total). En la firma del coordinador va el docente encargado del grado, con el
+ * mismo formato que trae la plantilla. Todo lo demás queda en blanco para completarse a mano.
  * Varias libretas (toda una sección) se generan en un solo documento, una tras otra.
  *
  * Las celdas se ubican por su contenido (encabezados "MATERIA" y "MES", etiquetas "NOMBRE DEL ESTUDIANTE:"
@@ -32,6 +33,9 @@ class LibretaCalificaciones
     private const MESES = ['ENERO' => 1, 'FEBRERO' => 2, 'MARZO' => 3, 'ABRIL' => 4, 'MAYO' => 5, 'JUNIO' => 6,
         'JULIO' => 7, 'AGOSTO' => 8, 'SEPTIEMBRE' => 9, 'SETIEMBRE' => 9, 'OCTUBRE' => 10, 'NOVIEMBRE' => 11, 'DICIEMBRE' => 12];
 
+    private const ORDINALES = [1 => 'PRIMER', 2 => 'SEGUNDO', 3 => 'TERCER', 4 => 'CUARTO', 5 => 'QUINTO',
+        6 => 'SEXTO', 7 => 'SÉPTIMO', 8 => 'OCTAVO', 9 => 'NOVENO'];
+
     /** Formato de las celdas rellenadas: igual al de los nombres de materia de la plantilla. */
     private const FORMATO_CELDA = ['fuente' => 'Cambria', 'tamano' => 18, 'negrita' => false];
 
@@ -47,7 +51,8 @@ class LibretaCalificaciones
      *
      * @return array{estudiante: object, id_ciclo: ?int, periodos: int, notas: array<string, array<int, float>>,
      *               finales: array<string, float>, meses: list<int>, inasistencias: array<int, int>,
-     *               tardanzas: array<int, int>}
+     *               tardanzas: array<int, int>, coordinador: ?string,
+     *               grado: ?string, seccion: ?string, anio: ?string}
      */
     public function datos(int $idEstudiante, ?int $idCiclo = null): array
     {
@@ -57,17 +62,27 @@ class LibretaCalificaciones
         $matricula = DB::table('matriculas')
             ->join('ciclos', 'ciclos.id', '=', 'matriculas.id_ciclo')
             ->join('secciones', 'secciones.id', '=', 'matriculas.id_seccion')
+            ->join('grados', 'grados.id', '=', 'secciones.id_grado')
             ->where('matriculas.id_estudiante', $idEstudiante)
             ->when($idCiclo, fn ($q) => $q->where('matriculas.id_ciclo', $idCiclo))
             ->orderByDesc('ciclos.activo')->orderByDesc('ciclos.fecha_inicio')
-            ->first(['matriculas.id', 'matriculas.id_ciclo', 'secciones.id_grado']);
+            ->first(['matriculas.id', 'matriculas.id_ciclo', 'secciones.id_grado', 'secciones.nombre as seccion',
+                'grados.nombre as grado', 'ciclos.fecha_inicio']);
 
         $datos = ['estudiante' => $estudiante, 'id_ciclo' => $matricula?->id_ciclo, 'periodos' => PeriodosAcademicos::POR_DEFECTO,
-            'notas' => [], 'finales' => [], 'meses' => [], 'inasistencias' => [], 'tardanzas' => []];
+            'notas' => [], 'finales' => [], 'meses' => [], 'inasistencias' => [], 'tardanzas' => [],
+            'coordinador' => null, 'grado' => $matricula?->grado, 'seccion' => $matricula?->seccion,
+            'anio' => $matricula ? substr((string) $matricula->fecha_inicio, 0, 4) : null];
         if ($matricula === null) {
             return $datos;
         }
         $datos['periodos'] = PeriodosAcademicos::cantidad((int) $matricula->id_ciclo, (int) $matricula->id_grado);
+        $encargado = DB::table('encargados_grado')
+            ->join('docente', 'docente.id', '=', 'encargados_grado.id_docente')
+            ->where('encargados_grado.id_ciclo', $matricula->id_ciclo)
+            ->where('encargados_grado.id_grado', $matricula->id_grado)
+            ->first(['docente.nombres', 'docente.apellidos']);
+        $datos['coordinador'] = $encargado ? trim("{$encargado->nombres} {$encargado->apellidos}") : null;
 
         // Nota del período = promedio ponderado de sus evaluaciones: Σ(nota × ponderación) / Σ ponderación
         // (el mismo cálculo de la boleta en pantalla), redondeado a un decimal como se imprime.
@@ -164,10 +179,12 @@ class LibretaCalificaciones
     private function llenar(DOMXPath $xpath, array $datos): void
     {
         $e = $datos['estudiante'];
+        $this->escribirGradoYAnio($xpath, $datos['grado'], $datos['seccion'], $datos['anio']);
         $this->escribirTrasEtiqueta($xpath, 'NOMBRE DEL ESTUDIANTE:', trim("{$e->nombres} {$e->apellidos}"));
         $this->escribirTrasEtiqueta($xpath, 'NIE:', (string) $e->codigo_nie);
         $this->escribirNotas($xpath, $datos['notas'], $datos['finales']);
         $this->escribirAsistencia($xpath, $datos['meses'], $datos['inasistencias'], $datos['tardanzas']);
+        $this->escribirCoordinador($xpath, $datos['coordinador']);
     }
 
     private function xpath(DOMDocument $documento): DOMXPath
@@ -315,6 +332,78 @@ class LibretaCalificaciones
             }
 
             return;
+        }
+    }
+
+    /**
+     * Firma del coordinador: el nombre es el párrafo anterior al rótulo "COORDINADOR". Se cambia solo su
+     * texto (en mayúsculas, como en la plantilla). Sin docente encargado queda en blanco para no imprimir
+     * el nombre de otra persona.
+     */
+    private function escribirCoordinador(DOMXPath $xpath, ?string $nombre): void
+    {
+        foreach ($xpath->query('//w:p') as $rotulo) {
+            if (strtoupper(trim($this->texto($rotulo))) !== 'COORDINADOR') {
+                continue;
+            }
+            $this->reemplazarTexto($xpath, $xpath->query('./preceding-sibling::w:p[1]', $rotulo)->item(0), mb_strtoupper((string) $nombre));
+
+            return;
+        }
+    }
+
+    /**
+     * Grado y sección de la portada (las dos líneas que siguen a "LIBRETA DE CALIFICACIONES") y todos los
+     * "AÑO ####" del documento, según la matrícula. Sin matrícula quedan en blanco.
+     */
+    private function escribirGradoYAnio(DOMXPath $xpath, ?string $grado, ?string $seccion, ?string $anio): void
+    {
+        foreach ($xpath->query('//w:p') as $parrafo) {
+            $texto = trim($this->texto($parrafo));
+            if ($texto === 'LIBRETA DE CALIFICACIONES') {
+                $lineas = $grado === null ? ['', ''] : self::lineasDeGrado($grado, (string) $seccion);
+                foreach ($lineas as $i => $linea) {
+                    $this->reemplazarTexto($xpath, $xpath->query('./following-sibling::w:p['.($i + 1).']', $parrafo)->item(0), $linea);
+                }
+            } elseif (preg_match('/^AÑO\s+\d{4}$/u', $texto)) {
+                $this->reemplazarTexto($xpath, $parrafo, trim("AÑO {$anio}"));
+            }
+        }
+    }
+
+    /**
+     * Las dos líneas de la portada con la redacción de la plantilla: "1 Bachillerato" → DE PRIMER AÑO DE /
+     * BACHILLERATO GENERAL “B”; "1ro Básico" → DE PRIMER GRADO DE / EDUCACIÓN BÁSICA “A”; "Parvularia 6" →
+     * DE EDUCACIÓN / PARVULARIA 6 “A”. Un grado con otro nombre se escribe tal como está registrado.
+     *
+     * @return array{string, string}
+     */
+    public static function lineasDeGrado(string $grado, string $seccion): array
+    {
+        $nombre = mb_strtoupper(trim($grado));
+        $ordinal = preg_match('/^(\d+)/', $nombre, $n) ? (self::ORDINALES[(int) $n[1]] ?? null) : null;
+
+        if ($ordinal && preg_match('/BACHILLERATO\s*(.*)$/u', $nombre, $b)) {
+            return ["DE {$ordinal} AÑO DE", 'BACHILLERATO '.($b[1] !== '' ? $b[1] : 'GENERAL')." “{$seccion}”"];
+        }
+        if ($ordinal && preg_match('/B[ÁA]SIC[OA]$/u', $nombre)) {
+            return ["DE {$ordinal} GRADO DE", "EDUCACIÓN BÁSICA “{$seccion}”"];
+        }
+        if (str_starts_with($nombre, 'PARVULARIA')) {
+            return ['DE EDUCACIÓN', "{$nombre} “{$seccion}”"];
+        }
+
+        return ["DE {$nombre}", "SECCIÓN “{$seccion}”"];
+    }
+
+    /** Cambia el texto de un párrafo de la plantilla sin tocar su formato (queda en su primer fragmento). */
+    private function reemplazarTexto(DOMXPath $xpath, ?DOMElement $parrafo, string $valor): void
+    {
+        if ($parrafo === null) {
+            return;
+        }
+        foreach ($xpath->query('.//w:t', $parrafo) as $i => $texto) {
+            $texto->textContent = $i === 0 ? $valor : '';
         }
     }
 
